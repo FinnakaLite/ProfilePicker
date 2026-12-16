@@ -44,6 +44,10 @@
     <string name="browser_reload">Last inn på nytt</string>
     <string name="browser_switch">Bytt profil</string>
     <string name="popup_title">%1$s · vindu</string>
+    <string name="keyboard_turn_off">Slå av skjermtastaturet (skannermodus)</string>
+    <string name="keyboard_turn_on">Slå på skjermtastaturet</string>
+    <string name="keyboard_off_toast">Tastaturet er av for skanning. Påloggingssider viser det fortsatt.</string>
+    <string name="keyboard_on_toast">Tastaturet er på</string>
     <string name="no_app_for_link">Ingen app på håndterminalen kan åpne den lenken</string>
     <string name="download_unsupported">Denne typen nedlasting støttes ikke</string>
     <string name="downloading">Laster ned %1$s</string>
@@ -88,6 +92,13 @@
     <string name="launcher_no_shortcuts_msg">Denne startskjermen lar ikke apper legge til snarveier (vanlig med Zebra Enterprise Home Screen og andre MDM-startskjermer). Pek en flis på startskjermen til denne lenken i stedet:\n\n%1$s</string>
     <string name="copy_link">Kopier lenke</string>
     <string name="copied">Kopiert: %1$s</string>
+
+    <!-- MDM / styrte webapper -->
+    <string name="managed_notice">Satt opp av organisasjonen (MDM). Webapper fra policyen: %1$d. De oppdateres automatisk og kan ikke endres her.</string>
+    <string name="managed_site_subtitle">Styrt · %1$s</string>
+    <string name="managed_menu_title">%1$s (styrt)</string>
+    <string name="shortcuts_missing_msg">Ikoner fra organisasjonen som ikke er på startskjermen ennå: %1$d.</string>
+    <string name="shortcuts_missing_button">Legg til på startskjermen</string>
 
     <!-- Språk -->
     <string name="language_change">Trykk for å endre</string>

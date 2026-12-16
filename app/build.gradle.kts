@@ -10,8 +10,8 @@ android {
     defaultConfig {
         applicationId = "com.profilepicker.app"
         minSdk = 24
-        // 34 keeps the classic (non edge-to-edge) layout on Android 15 devices.
-        targetSdk = 34
+        // Every screen draws edge-to-edge and handles window insets itself, as Android 15+ requires.
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
     }
@@ -36,6 +36,8 @@ android {
 
 dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
+    // enableEdgeToEdge() / SystemBarStyle (drawing behind the system bars)
+    implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
     // Multi-profile WebView (separate cookies/storage per profile)
     implementation("androidx.webkit:webkit:1.12.1")

@@ -18,6 +18,7 @@ class PickerActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_SITE_ID = "siteId"
+        const val EXTRA_SITE = "site"
         const val EXTRA_URL = "url"
         const val EXTRA_NAME = "name"
         const val DEEP_LINK_SCHEME = "profilepicker"
@@ -69,10 +70,17 @@ class PickerActivity : AppCompatActivity() {
         if (::grid.isInitialized) render()
     }
 
-    /** Works out which web app to open from a shortcut, a deep link or an in-app intent. */
+    /** Works out which web app to open from a shortcut, a deep link, a launcher tile or an in-app intent. */
     private fun resolveTarget(): Boolean {
         intent.getStringExtra(EXTRA_SITE_ID)?.let { id ->
             val s = Store.site(this, id) ?: return false
+            url = s.url; siteName = s.name
+            return true
+        }
+        // Managed launchers (e.g. Zebra Enterprise Home Screen) can start this screen with an
+        // extra "site" holding the web app's name or id.
+        intent.getStringExtra(EXTRA_SITE)?.let { key ->
+            val s = Store.findSite(this, key) ?: return false
             url = s.url; siteName = s.name
             return true
         }

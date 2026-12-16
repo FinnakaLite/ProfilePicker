@@ -1,7 +1,6 @@
 package com.profilepicker.app
 
 import android.annotation.SuppressLint
-import android.app.Dialog
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -13,23 +12,26 @@ import android.os.Environment
 import android.os.Message
 import android.text.TextUtils
 import android.view.Gravity
-import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 /** Shows one web app inside one person's isolated WebView profile. */
 class BrowserActivity : AppCompatActivity() {
@@ -43,7 +45,12 @@ class BrowserActivity : AppCompatActivity() {
     private lateinit var siteName: String
     private lateinit var web: WebView
     private lateinit var progress: ProgressBar
-    private var popup: Dialog? = null
+    private lateinit var keyboard: ScannerKeyboard
+    private lateinit var keyboardButton: ImageView
+    private lateinit var root: FrameLayout
+    /** The sign-in popup (window.open), shown as a layer on top of the web app. */
+    private var popupLayer: View? = null
+    private var popupWeb: WebView? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     private val fileChooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -64,27 +71,40 @@ class BrowserActivity : AppCompatActivity() {
         siteName = intent.getStringExtra(PickerActivity.EXTRA_NAME) ?: Ui.hostOf(url)
 
         WebProfiles.beforeOpen(this, profile)
-        window.statusBarColor = Ui.darken(profile.color)
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            fitsSystemWindows = true
-            setBackgroundColor(profile.color)
+        // Draw behind the status and navigation bars (the modern replacement for setting a
+        // status bar colour; Android 15+ always does this). White bar icons on the profile colour.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+        root = FrameLayout(this).apply { setBackgroundColor(profile.color) }
+        // Keep content clear of the system bars, camera cutout and on-screen keyboard
+        // (the modern replacement for adjustResize).
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
+            WindowInsetsCompat.CONSUMED
         }
-        root.addView(buildBar(), LinearLayout.LayoutParams(MATCH, dp(52)))
+
+        val main = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(main, FrameLayout.LayoutParams(MATCH, MATCH))
+        web = newWebView(allowPopups = true)
+        keyboard = ScannerKeyboard(web, profile.keyboardOff, window)
+        main.addView(buildBar(), LinearLayout.LayoutParams(MATCH, dp(52)))
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             isIndeterminate = false
             progressTintList = ColorStateList.valueOf(Color.WHITE)
             visibility = View.INVISIBLE
         }
-        root.addView(progress, LinearLayout.LayoutParams(MATCH, dp(3)))
+        main.addView(progress, LinearLayout.LayoutParams(MATCH, dp(3)))
 
-        web = newWebView(allowPopups = true)
-        web.webViewClient = Client()
+        web.webViewClient = Client(keyboard)
         web.webChromeClient = Chrome()
         web.setDownloadListener { u, ua, cd, mime, _ -> download(u, ua, cd, mime) }
-        root.addView(web, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        main.addView(web, LinearLayout.LayoutParams(MATCH, 0, 1f))
         setContentView(root)
 
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
@@ -93,7 +113,12 @@ class BrowserActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (web.canGoBack()) web.goBack() else finish()
+                val pw = popupWeb
+                when {
+                    pw != null -> if (pw.canGoBack()) pw.goBack() else closePopup()
+                    web.canGoBack() -> web.goBack()
+                    else -> finish()
+                }
             }
         })
     }
@@ -127,10 +152,33 @@ class BrowserActivity : AppCompatActivity() {
         who.addView(texts, LinearLayout.LayoutParams(0, WRAP, 1f))
         bar.addView(who, LinearLayout.LayoutParams(0, MATCH, 1f))
 
+        keyboardButton = Ui.iconButton(this, R.drawable.ic_keyboard, "") { toggleKeyboard() }
+        showKeyboardState()
+        bar.addView(keyboardButton)
         bar.addView(Ui.iconButton(this, R.drawable.ic_home, getString(R.string.browser_home)) { web.loadUrl(homeUrl) })
         bar.addView(Ui.iconButton(this, R.drawable.ic_refresh, getString(R.string.browser_reload)) { web.reload() })
         bar.addView(Ui.iconButton(this, R.drawable.ic_switch, getString(R.string.browser_switch)) { switchProfile() })
         return bar
+    }
+
+    /** Flips scanner mode and saves it in this person's profile, so it sticks next time. */
+    private fun toggleKeyboard() {
+        val latest = Store.profile(this, profile.id) ?: profile
+        profile = latest.copy(keyboardOff = !profile.keyboardOff)
+        Store.upsertProfile(this, profile)
+        keyboard.set(profile.keyboardOff)
+        showKeyboardState()
+        Toast.makeText(
+            this,
+            if (profile.keyboardOff) R.string.keyboard_off_toast else R.string.keyboard_on_toast,
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
+
+    private fun showKeyboardState() {
+        keyboardButton.setImageResource(if (profile.keyboardOff) R.drawable.ic_keyboard_off else R.drawable.ic_keyboard)
+        keyboardButton.contentDescription =
+            getString(if (profile.keyboardOff) R.string.keyboard_turn_on else R.string.keyboard_turn_off)
     }
 
     private fun switchProfile() {
@@ -189,9 +237,22 @@ class BrowserActivity : AppCompatActivity() {
         return true
     }
 
-    private inner class Client : WebViewClient() {
+    private inner class Client(private val kb: ScannerKeyboard) : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
             handleNonWeb(view, request.url)
+
+        override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            kb.onUrl(url)
+        }
+
+        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+            kb.onUrl(url) // also catches single-page-app navigation
+        }
+
+        override fun onPageFinished(view: WebView, url: String?) {
+            kb.onUrl(url)
+            kb.onPageLoaded()
+        }
     }
 
     private inner class Chrome : WebChromeClient() {
@@ -223,22 +284,25 @@ class BrowserActivity : AppCompatActivity() {
         }
     }
 
-    /** window.open() (e.g. Microsoft sign-in popups) in a full-screen dialog, same profile. */
+    /**
+     * window.open() (e.g. Microsoft sign-in popups): a full-screen layer on top of the web app,
+     * in the same profile. Living inside this screen (not a separate dialog window) means it
+     * shares the screen's handling of system bars and the on-screen keyboard.
+     */
     private fun openPopup(resultMsg: Message) {
-        popup?.dismiss()
+        closePopup()
         val pw = newWebView(allowPopups = false)
-        pw.webViewClient = Client()
-        val dialog = Dialog(this, android.R.style.Theme_Material_Light_NoActionBar)
+        pw.webViewClient = Client(ScannerKeyboard(pw, profile.keyboardOff))
         pw.webChromeClient = object : WebChromeClient() {
             override fun onCloseWindow(window: WebView?) {
-                dialog.dismiss()
+                closePopup()
             }
         }
 
-        val box = LinearLayout(this).apply {
+        val layer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            fitsSystemWindows = true
             setBackgroundColor(profile.color)
+            isClickable = true // don't let taps fall through to the page underneath
         }
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -248,30 +312,26 @@ class BrowserActivity : AppCompatActivity() {
         }
         bar.addView(Ui.text(this, getString(R.string.popup_title, profile.name), 15f, Color.WHITE, bold = true),
             LinearLayout.LayoutParams(0, WRAP, 1f))
-        bar.addView(Ui.iconButton(this, R.drawable.ic_close, getString(R.string.close)) { dialog.dismiss() })
-        box.addView(bar, LinearLayout.LayoutParams(MATCH, dp(52)))
-        box.addView(pw, LinearLayout.LayoutParams(MATCH, 0, 1f))
-
-        dialog.setContentView(box)
-        dialog.window?.setLayout(MATCH, MATCH)
-        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        dialog.setOnKeyListener { _, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_BACK && pw.canGoBack()) {
-                if (event.action == KeyEvent.ACTION_UP) pw.goBack()
-                true
-            } else false
-        }
-        dialog.setOnDismissListener {
-            (pw.parent as? ViewGroup)?.removeView(pw)
-            pw.stopLoading()
-            pw.destroy()
-            if (popup === dialog) popup = null
-        }
-        popup = dialog
-        dialog.show()
+        bar.addView(Ui.iconButton(this, R.drawable.ic_close, getString(R.string.close)) { closePopup() })
+        layer.addView(bar, LinearLayout.LayoutParams(MATCH, dp(52)))
+        layer.addView(pw, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        root.addView(layer, FrameLayout.LayoutParams(MATCH, MATCH))
+        popupLayer = layer
+        popupWeb = pw
+        keyboard.setSuspended(true) // the sign-in window always gets the keyboard
 
         (resultMsg.obj as WebView.WebViewTransport).webView = pw
         resultMsg.sendToTarget()
+    }
+
+    private fun closePopup() {
+        val pw = popupWeb ?: return
+        popupLayer?.let { root.removeView(it) }
+        popupLayer = null
+        popupWeb = null
+        pw.stopLoading()
+        pw.destroy()
+        keyboard.setSuspended(false)
     }
 
     private fun download(url: String, userAgent: String?, contentDisposition: String?, mime: String?) {
@@ -307,7 +367,7 @@ class BrowserActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        popup?.dismiss()
+        if (::root.isInitialized) closePopup()
         if (::web.isInitialized) {
             (web.parent as? ViewGroup)?.removeView(web)
             web.stopLoading()

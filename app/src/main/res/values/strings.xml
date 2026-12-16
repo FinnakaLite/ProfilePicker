@@ -44,6 +44,10 @@
     <string name="browser_reload">Reload</string>
     <string name="browser_switch">Switch profile</string>
     <string name="popup_title">%1$s · window</string>
+    <string name="keyboard_turn_off">Turn on-screen keyboard off (scanner mode)</string>
+    <string name="keyboard_turn_on">Turn on-screen keyboard on</string>
+    <string name="keyboard_off_toast">Keyboard off for scanning. Sign-in pages still show it.</string>
+    <string name="keyboard_on_toast">Keyboard on</string>
     <string name="no_app_for_link">No app on this device can open that link</string>
     <string name="download_unsupported">This kind of download isn\'t supported</string>
     <string name="downloading">Downloading %1$s</string>
@@ -88,6 +92,13 @@
     <string name="launcher_no_shortcuts_msg">This home screen doesn\'t let apps add shortcuts (common with Zebra Enterprise Home Screen and other MDM launchers). Point the launcher tile at this link instead:\n\n%1$s</string>
     <string name="copy_link">Copy link</string>
     <string name="copied">Copied: %1$s</string>
+
+    <!-- MDM / managed web apps -->
+    <string name="managed_notice">Set up by your organization (MDM). Web apps from the policy: %1$d. They update automatically and can\'t be changed here.</string>
+    <string name="managed_site_subtitle">Managed · %1$s</string>
+    <string name="managed_menu_title">%1$s (managed)</string>
+    <string name="shortcuts_missing_msg">Home-screen icons from your organization that aren\'t on the home screen yet: %1$d.</string>
+    <string name="shortcuts_missing_button">Add to home screen</string>
 
     <!-- Language -->
     <string name="language_change">Tap to change</string>

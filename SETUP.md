@@ -25,6 +25,10 @@ in someone else's account, but people then have to sign in again after a switch.
    The PIN is optional: leave it empty for no PIN.
 4. In the web app, the coloured top bar shows who is signed in. Tap the name or the
    people icon to switch person.
+5. The keyboard button in the top bar turns on **scanner mode**: the on-screen keyboard stays
+   hidden so it doesn't cover the screen, but fields still take focus and scans still land in them.
+   It's remembered per profile. Microsoft/ADFS sign-in pages always get the keyboard, so people
+   can type their password without switching it back on.
 
 Profile menu (tap a profile in settings): edit name/PIN (asks for the PIN first), *Sign out
 of everything* (clears that person's logins), *Delete profile*. Forgot the PIN? Delete the
@@ -37,6 +41,12 @@ language. To override it, go to *Manage apps & profiles* → **Language**. On An
 is also under *Settings → Apps → Profile Picker → Language*.
 Texts live in `app/src/main/res/values/strings.xml` (English) and `values-nb/strings.xml`
 (Norwegian, where "scanner" is "håndterminalen"). Keep the two files in step.
+
+## Rolling out with an MDM
+
+The web apps can come from an MDM policy instead of being typed in on each scanner.
+Profile Picker then adds them, keeps them up to date, and asks the launcher to put their
+icons on the home screen. See **[MDM.md](MDM.md)**.
 
 ## Locked-down launchers (Zebra Enterprise Home Screen, MDM kiosks)
 
@@ -59,7 +69,9 @@ With Android Studio: **File → Open** this folder, let Gradle sync, then
 The release build is signed with the debug key so it installs straight away. Use your own
 keystore before rolling it out through MDM.
 
-Requirements: Android 7.0+ (minSdk 24). Built with AGP 8.7, Kotlin 2.0, compileSdk 35.
+Requirements: Android 7.0+ (minSdk 24). Targets Android 15 (targetSdk 35) and draws
+edge-to-edge with window insets, as newer Android versions require. Built with AGP 8.7,
+Kotlin 2.0, compileSdk 35.
 
 ## Good to know
 
