@@ -89,6 +89,13 @@
     <string name="copy_link">Kopier lenke</string>
     <string name="copied">Kopiert: %1$s</string>
 
+    <!-- MDM / styrte webapper -->
+    <string name="managed_notice">Satt opp av organisasjonen (MDM). Webapper fra policyen: %1$d. De oppdateres automatisk og kan ikke endres her.</string>
+    <string name="managed_site_subtitle">Styrt · %1$s</string>
+    <string name="managed_menu_title">%1$s (styrt)</string>
+    <string name="shortcuts_missing_msg">Ikoner fra organisasjonen som ikke er på startskjermen ennå: %1$d.</string>
+    <string name="shortcuts_missing_button">Legg til på startskjermen</string>
+
     <!-- Språk -->
     <string name="language_change">Trykk for å endre</string>
     <string name="lang_system">Håndterminalens språk (%1$s)</string>

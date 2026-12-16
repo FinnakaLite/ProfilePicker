@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown to IT admins in the MDM console (managed configuration), not to scanner users. -->
+<resources>
+    <string name="mc_webapps_title" translatable="false">Web apps</string>
+    <string name="mc_webapps_desc" translatable="false">Web apps to set up on the device. Each one gets a home-screen icon that asks who is using the device before it opens.</string>
+    <string name="mc_webapp_title" translatable="false">Web app</string>
+    <string name="mc_name_title" translatable="false">Name</string>
+    <string name="mc_name_desc" translatable="false">Label under the home-screen icon, e.g. Picking.</string>
+    <string name="mc_url_title" translatable="false">URL</string>
+    <string name="mc_url_desc" translatable="false">Start page, e.g. https://picking.example.com</string>
+    <string name="mc_id_title" translatable="false">ID (optional)</string>
+    <string name="mc_id_desc" translatable="false">Stable ID, e.g. picking. Set it if you may rename the web app later, so the existing home-screen icon is updated instead of replaced.</string>
+    <string name="mc_list_title" translatable="false">Web apps (text)</string>
+    <string name="mc_list_desc" translatable="false">Alternative for MDMs without list support. One web app per line as: Name | https://url   (or a JSON array of {name, url, id}). Combined with the Web apps list.</string>
+    <string name="mc_allow_user_title" translatable="false">Let users add their own web apps</string>
+    <string name="mc_allow_user_desc" translatable="false">When off, the + Add button for web apps is hidden. Managed web apps can never be edited or deleted on the device.</string>
+    <string name="mc_prompt_title" translatable="false">Ask to add home-screen icons</string>
+    <string name="mc_prompt_desc" translatable="false">When Profile Picker is opened, it asks the launcher to add an icon for each new managed web app (Android shows one Add confirmation per icon).</string>
+    <string name="mc_pin_app_title" translatable="false">Also add a Profile Picker icon</string>
+    <string name="mc_pin_app_desc" translatable="false">Adds an icon for Profile Picker itself as part of the same prompts. Turn off if your launcher already shows the app icon.</string>
+</resources>

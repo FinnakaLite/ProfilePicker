@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Managed configuration schema. MDMs (Intune, Workspace ONE, SOTI, Google admin, ...) read
+    this from the APK and show these fields in the app-configuration screen.
+    Keys must match ManagedConfig.kt.
+-->
+<restrictions xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <restriction
+        android:key="webapps"
+        android:title="@string/mc_webapps_title"
+        android:description="@string/mc_webapps_desc"
+        android:restrictionType="bundle_array">
+        <restriction
+            android:key="webapp"
+            android:title="@string/mc_webapp_title"
+            android:restrictionType="bundle">
+            <restriction
+                android:key="name"
+                android:title="@string/mc_name_title"
+                android:description="@string/mc_name_desc"
+                android:restrictionType="string" />
+            <restriction
+                android:key="url"
+                android:title="@string/mc_url_title"
+                android:description="@string/mc_url_desc"
+                android:restrictionType="string" />
+            <restriction
+                android:key="id"
+                android:title="@string/mc_id_title"
+                android:description="@string/mc_id_desc"
+                android:restrictionType="string" />
+        </restriction>
+    </restriction>
+
+    <restriction
+        android:key="webapps_list"
+        android:title="@string/mc_list_title"
+        android:description="@string/mc_list_desc"
+        android:restrictionType="string" />
+
+    <restriction
+        android:key="allow_user_webapps"
+        android:title="@string/mc_allow_user_title"
+        android:description="@string/mc_allow_user_desc"
+        android:restrictionType="bool"
+        android:defaultValue="true" />
+
+    <restriction
+        android:key="prompt_add_shortcuts"
+        android:title="@string/mc_prompt_title"
+        android:description="@string/mc_prompt_desc"
+        android:restrictionType="bool"
+        android:defaultValue="true" />
+
+    <restriction
+        android:key="pin_app_icon"
+        android:title="@string/mc_pin_app_title"
+        android:description="@string/mc_pin_app_desc"
+        android:restrictionType="bool"
+        android:defaultValue="true" />
+</restrictions>

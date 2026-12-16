@@ -18,8 +18,12 @@ data class UserProfile(
     val webViewProfileName: String get() = "p_$id"
 }
 
-/** A web app that can be opened (and pinned to the home screen). */
-data class Site(val id: String, val name: String, val url: String)
+/**
+ * A web app that can be opened (and pinned to the home screen).
+ * [managed] web apps come from the MDM policy: the app keeps them in step with the policy,
+ * and people can't edit or delete them on the device.
+ */
+data class Site(val id: String, val name: String, val url: String, val managed: Boolean = false)
 
 /** Tiny JSON-in-SharedPreferences store. Plenty for a handful of profiles and apps. */
 object Store {
@@ -27,6 +31,11 @@ object Store {
     private const val K_PROFILES = "profiles"
     private const val K_SITES = "sites"
     private const val K_LAST_PROFILE = "last_profile"
+    private const val K_ALLOW_USER_SITES = "policy_allow_user_sites"
+    private const val K_PROMPT_SHORTCUTS = "policy_prompt_shortcuts"
+    private const val K_PIN_APP_ICON = "policy_pin_app_icon"
+    private const val K_ASKED_SHORTCUTS = "asked_shortcuts"
+    private const val K_DYNAMIC_SIGNATURE = "dynamic_shortcuts_signature"
 
     val COLORS = intArrayOf(
         0xFF1F6FEB.toInt(), // blue
@@ -97,8 +106,8 @@ object Store {
         val arr = JSONArray(prefs(c).getString(K_SITES, "[]"))
         return (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
-            Site(o.getString("id"), o.getString("name"), o.getString("url"))
-        }.sortedBy { it.name.lowercase() }
+            Site(o.getString("id"), o.getString("name"), o.getString("url"), o.optBoolean("managed", false))
+        }.sortedWith(compareBy<Site>({ !it.managed }, { it.name.lowercase() }))
     }
 
     fun site(c: Context, id: String?): Site? =
@@ -113,11 +122,41 @@ object Store {
 
     fun deleteSite(c: Context, id: String) = saveSites(c, sites(c).filter { it.id != id })
 
-    private fun saveSites(c: Context, list: List<Site>) {
+    fun saveSites(c: Context, list: List<Site>) {
         val arr = JSONArray()
-        list.forEach { arr.put(JSONObject().put("id", it.id).put("name", it.name).put("url", it.url)) }
+        list.forEach {
+            arr.put(JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("managed", it.managed))
+        }
         prefs(c).edit().putString(K_SITES, arr.toString()).apply()
     }
+
+    // ---- MDM policy switches (written by ManagedConfig) ----
+
+    data class PolicyFlags(val allowUserSites: Boolean, val promptShortcuts: Boolean, val pinAppIcon: Boolean)
+
+    fun policyFlags(c: Context) = PolicyFlags(
+        allowUserSites = prefs(c).getBoolean(K_ALLOW_USER_SITES, true),
+        promptShortcuts = prefs(c).getBoolean(K_PROMPT_SHORTCUTS, true),
+        pinAppIcon = prefs(c).getBoolean(K_PIN_APP_ICON, false),
+    )
+
+    fun setPolicyFlags(c: Context, f: PolicyFlags) = prefs(c).edit()
+        .putBoolean(K_ALLOW_USER_SITES, f.allowUserSites)
+        .putBoolean(K_PROMPT_SHORTCUTS, f.promptShortcuts)
+        .putBoolean(K_PIN_APP_ICON, f.pinAppIcon)
+        .apply()
+
+    /** Shortcut ids the app has already offered to pin by itself, so it only asks once. */
+    fun askedShortcuts(c: Context): Set<String> =
+        prefs(c).getStringSet(K_ASKED_SHORTCUTS, null)?.toSet() ?: emptySet()
+
+    fun markShortcutAsked(c: Context, id: String) =
+        prefs(c).edit().putStringSet(K_ASKED_SHORTCUTS, askedShortcuts(c) + id).apply()
+
+    fun dynamicSignature(c: Context): String? = prefs(c).getString(K_DYNAMIC_SIGNATURE, null)
+
+    fun setDynamicSignature(c: Context, sig: String) =
+        prefs(c).edit().putString(K_DYNAMIC_SIGNATURE, sig).apply()
 
     // ---- fallback mode bookkeeping ----
 

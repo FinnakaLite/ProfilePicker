@@ -38,6 +38,12 @@ is also under *Settings → Apps → Profile Picker → Language*.
 Texts live in `app/src/main/res/values/strings.xml` (English) and `values-nb/strings.xml`
 (Norwegian, where "scanner" is "håndterminalen"). Keep the two files in step.
 
+## Rolling out with an MDM
+
+The web apps can come from an MDM policy instead of being typed in on each scanner.
+Profile Picker then adds them, keeps them up to date, and asks the launcher to put their
+icons on the home screen. See **[MDM.md](MDM.md)**.
+
 ## Locked-down launchers (Zebra Enterprise Home Screen, MDM kiosks)
 
 If the launcher won't let apps add shortcuts, point a launcher tile at a deep link instead:
