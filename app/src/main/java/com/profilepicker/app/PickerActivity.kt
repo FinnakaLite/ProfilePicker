@@ -3,6 +3,7 @@ package com.profilepicker.app
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -20,6 +21,9 @@ class PickerActivity : AppCompatActivity() {
         const val EXTRA_URL = "url"
         const val EXTRA_NAME = "name"
         const val DEEP_LINK_SCHEME = "profilepicker"
+
+        private const val TILE_HEIGHT_DP = 140
+        private const val AVATAR_DP = 60
     }
 
     private var url = ""
@@ -29,7 +33,7 @@ class PickerActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!resolveTarget()) {
-            Toast.makeText(this, "This shortcut's web app no longer exists. Pick it again in Profile Picker.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.picker_missing_site, Toast.LENGTH_LONG).show()
             startActivity(Intent(this, MainActivity::class.java))
             finish()
             return
@@ -40,19 +44,18 @@ class PickerActivity : AppCompatActivity() {
             fitsSystemWindows = true
             setBackgroundColor(Ui.ACCENT)
         }
-        root.addView(Ui.header(this, "Open $siteName", "Who's using the scanner?"))
+        root.addView(Ui.header(this, getString(R.string.picker_title, siteName), getString(R.string.picker_subtitle)))
 
         val scroll = ScrollView(this).apply { setBackgroundColor(Ui.BG) }
         grid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setPadding(dp(10), dp(10), dp(10), dp(10))
         }
         scroll.addView(grid)
         root.addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
 
-        val manage = Ui.text(this, "Manage apps & profiles", 15f, Ui.ACCENT, bold = true).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(14), 0, dp(14))
+        val manage = Ui.centeredText(this, getString(R.string.picker_manage), 15f, Ui.ACCENT, bold = true).apply {
+            setPadding(0, dp(16), 0, dp(16))
             setBackgroundColor(Ui.CARD)
             foreground = Ui.ripple(this@PickerActivity)
             setOnClickListener { startActivity(Intent(this@PickerActivity, MainActivity::class.java)) }
@@ -97,52 +100,63 @@ class PickerActivity : AppCompatActivity() {
         grid.removeAllViews()
         val profiles = Store.profiles(this)
         if (profiles.isEmpty()) {
-            grid.addView(Ui.text(this, "No profiles yet. Create yours to get started.", 16f, Ui.SUBTLE).apply {
-                gravity = Gravity.CENTER
-                setPadding(0, dp(8), 0, dp(16))
+            grid.addView(Ui.centeredText(this, getString(R.string.picker_empty), 16f, Ui.SUBTLE).apply {
+                maxLines = 3
+                setPadding(dp(8), dp(8), dp(8), dp(12))
             })
         }
 
-        val tiles = profiles.map { p -> tile(p) } + newProfileTile()
+        val tiles = profiles.map { p -> profileTile(p) } + newProfileTile()
         tiles.chunked(2).forEach { pair ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            pair.forEach { t ->
-                row.addView(t, LinearLayout.LayoutParams(0, dp(132), 1f).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
-            }
-            if (pair.size == 1) row.addView(android.view.View(this), LinearLayout.LayoutParams(0, dp(132), 1f).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
+            pair.forEach { row.addView(it, cellParams()) }
+            // Keep a lone last tile at half width, same as the others.
+            if (pair.size == 1) row.addView(View(this), cellParams())
             grid.addView(row, LinearLayout.LayoutParams(MATCH, WRAP))
         }
     }
 
-    private fun tile(p: UserProfile): LinearLayout {
-        val t = baseTile(p.color)
-        t.addView(ImageView(this).apply { setImageBitmap(Ui.avatar(Ui.initials(p.name), p.color, dp(56))) },
-            LinearLayout.LayoutParams(dp(56), dp(56)))
-        t.addView(Ui.text(this, p.name, 17f, Ui.TEXT, bold = true).apply {
-            gravity = Gravity.CENTER
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(dp(6), dp(8), dp(6), 0)
-        })
-        if (p.hasPin) t.addView(Ui.text(this, "🔒 PIN", 12f, Ui.SUBTLE))
+    private fun cellParams() = LinearLayout.LayoutParams(0, dp(TILE_HEIGHT_DP), 1f).apply {
+        setMargins(dp(6), dp(6), dp(6), dp(6))
+    }
+
+    private fun profileTile(p: UserProfile): LinearLayout {
+        val t = baseTile(Ui.rounded(Ui.CARD, dp(16), p.color, dp(2)))
+        fillTile(t, Ui.avatar(Ui.initials(p.name), p.color, dp(AVATAR_DP)), p.name, Ui.TEXT, showPin = p.hasPin)
+        t.contentDescription = p.name
         t.setOnClickListener { Dialogs.withPin(this, p) { open(p) } }
         return t
     }
 
     private fun newProfileTile(): LinearLayout {
-        val t = baseTile(Ui.BORDER, dashed = true)
-        t.addView(Ui.text(this, "+", 36f, Ui.ACCENT, bold = true))
-        t.addView(Ui.text(this, "New profile", 16f, Ui.ACCENT, bold = true))
+        val bg = Ui.rounded(Ui.CARD, dp(16)).apply {
+            setStroke(dp(2), Ui.ACCENT, dp(8).toFloat(), dp(6).toFloat())
+        }
+        val t = baseTile(bg)
+        fillTile(t, Ui.plusBadge(Ui.ACCENT, Ui.ACCENT_SOFT, dp(AVATAR_DP)), getString(R.string.new_profile), Ui.ACCENT, showPin = false)
         t.setOnClickListener { Dialogs.editProfile(this, null) { p -> open(p) } }
         return t
     }
 
-    private fun baseTile(stroke: Int, dashed: Boolean = false) = LinearLayout(this).apply {
+    /**
+     * Every tile has the same three rows (badge, name, PIN line), and the PIN line is only
+     * hidden, not removed, so badges and names line up across the whole grid.
+     */
+    private fun fillTile(t: LinearLayout, badge: android.graphics.Bitmap, label: String, labelColor: Int, showPin: Boolean) {
+        t.addView(ImageView(this).apply { setImageBitmap(badge) }, LinearLayout.LayoutParams(dp(AVATAR_DP), dp(AVATAR_DP)))
+        t.addView(Ui.centeredText(this, label, 17f, labelColor, bold = true).apply {
+            setPadding(dp(8), dp(10), dp(8), 0)
+        })
+        t.addView(Ui.pinLabel(this).apply {
+            setPadding(0, dp(4), 0, 0)
+            visibility = if (showPin) View.VISIBLE else View.INVISIBLE
+        })
+    }
+
+    private fun baseTile(bg: android.graphics.drawable.Drawable) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
-        background = Ui.rounded(Ui.CARD, dp(16), stroke, dp(2)).apply {
-            if (dashed) setStroke(dp(2), Ui.ACCENT, dp(8).toFloat(), dp(6).toFloat())
-        }
+        background = bg
         foreground = Ui.ripple(this@PickerActivity)
         isClickable = true
         isFocusable = true

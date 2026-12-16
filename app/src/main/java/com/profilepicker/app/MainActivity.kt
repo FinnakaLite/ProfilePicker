@@ -16,11 +16,12 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 
-/** Settings: the web apps, the people, and home-screen shortcuts. */
+/** Settings: the web apps, the people, home-screen shortcuts and the app language. */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var content: LinearLayout
@@ -32,7 +33,7 @@ class MainActivity : AppCompatActivity() {
             fitsSystemWindows = true
             setBackgroundColor(Ui.ACCENT)
         }
-        root.addView(Ui.header(this, getString(R.string.app_name), "Web apps and the people who use this scanner"))
+        root.addView(Ui.header(this, getString(R.string.app_name), getString(R.string.main_subtitle)))
         val scroll = ScrollView(this).apply { setBackgroundColor(Ui.BG) }
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -52,28 +53,24 @@ class MainActivity : AppCompatActivity() {
         content.removeAllViews()
 
         if (!WebProfiles.isolated) {
-            content.addView(Ui.text(
-                this,
-                "This scanner's Android System WebView is too old for separate profiles. " +
-                    "The app still works, but switching person signs the previous one out. " +
-                    "Update \"Android System WebView\" (version 123 or newer) through Play Store or your MDM.",
-                14f, Ui.WARN_TEXT,
-            ).apply {
+            content.addView(Ui.text(this, getString(R.string.warn_old_webview), 14f, Ui.WARN_TEXT).apply {
                 background = Ui.rounded(Ui.WARN_BG, dp(12))
                 setPadding(dp(14), dp(12), dp(14), dp(12))
             }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(12) })
         }
 
         // ---- web apps ----
-        content.addView(sectionHeader("Web apps") {
+        content.addView(sectionHeader(getString(R.string.section_sites)) {
             Dialogs.editSite(this, null) { s ->
                 render()
-                Dialogs.confirm(this, "Add to home screen?", "Put a \"${s.name}\" shortcut on the home screen. " +
-                    "Tapping it will ask who is using the scanner.", "Add shortcut") { pinShortcut(s) }
+                Dialogs.confirm(
+                    this, getString(R.string.shortcut_ask_title), getString(R.string.shortcut_ask_msg, s.name),
+                    getString(R.string.shortcut_add),
+                ) { pinShortcut(s) }
             }
         })
         val sites = Store.sites(this)
-        if (sites.isEmpty()) content.addView(hint("Add the web app your team uses, then add its shortcut to the home screen."))
+        if (sites.isEmpty()) content.addView(hint(getString(R.string.hint_no_sites)))
         sites.forEach { s ->
             content.addView(row(
                 Ui.avatar(Ui.initials(s.name), Ui.siteColor(s), dp(40)), s.name, s.url,
@@ -83,35 +80,68 @@ class MainActivity : AppCompatActivity() {
         }
 
         // ---- profiles ----
-        content.addView(sectionHeader("Profiles") { Dialogs.editProfile(this, null) { render() } })
+        content.addView(sectionHeader(getString(R.string.section_profiles)) { Dialogs.editProfile(this, null) { render() } })
         val profiles = Store.profiles(this)
-        if (profiles.isEmpty()) content.addView(hint("Add one profile per person, or let people create their own from the shortcut."))
+        if (profiles.isEmpty()) content.addView(hint(getString(R.string.hint_no_profiles)))
         profiles.forEach { p ->
             content.addView(row(
                 Ui.avatar(Ui.initials(p.name), p.color, dp(40)), p.name,
-                if (p.hasPin) "🔒 Has a PIN" else "No PIN",
+                getString(if (p.hasPin) R.string.profile_has_pin else R.string.profile_no_pin),
                 onClick = { profileMenu(p) },
                 onMore = { profileMenu(p) },
             ))
         }
 
+        // ---- language ----
+        content.addView(sectionHeader(getString(R.string.section_language), onAdd = null))
+        content.addView(row(
+            languageBadge(), Lang.label(this, Lang.current()), getString(R.string.language_change),
+            onClick = { chooseLanguage() },
+            onMore = { chooseLanguage() },
+        ))
+
         content.addView(hint(
-            if (WebProfiles.isolated) "Each profile keeps its own sign-ins, so people don't log each other out. ✓ Separate profiles are active on this scanner."
-            else "Separate profiles are NOT available on this scanner (see the note at the top)."
+            getString(if (WebProfiles.isolated) R.string.footer_isolated else R.string.footer_not_isolated)
         ).apply { setPadding(dp(4), dp(24), dp(4), 0) })
+    }
+
+    private fun chooseLanguage() {
+        val choices = Lang.Choice.values()
+        val labels = choices.map { Lang.label(this, it) }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.section_language)
+            .setSingleChoiceItems(labels, choices.indexOf(Lang.current())) { d, which ->
+                d.dismiss()
+                if (choices[which] != Lang.current()) Lang.set(choices[which])
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun languageBadge(): Bitmap {
+        val size = dp(40)
+        val bmp = Ui.avatar("", 0xFF455A64.toInt(), size)
+        val icon = ContextCompat.getDrawable(this, R.drawable.ic_language)?.mutate() ?: return bmp
+        val inset = (size * 0.22f).toInt()
+        icon.setBounds(inset, inset, size - inset, size - inset)
+        icon.draw(android.graphics.Canvas(bmp))
+        return bmp
     }
 
     private fun siteMenu(s: Site) {
         Dialogs.menu(this, s.name, listOf(
-            "Open" to { openPicker(s) },
-            "Add to home screen" to { pinShortcut(s) },
-            "Copy deep link (for MDM / launchers)" to { copyDeepLink(s) },
-            "Edit" to { Dialogs.editSite(this, s) { updated -> updateShortcut(updated); render() } },
-            "Delete" to {
-                Dialogs.confirm(this, "Delete ${s.name}?", "Its home-screen shortcut will stop working.", "Delete") {
+            getString(R.string.menu_open) to { openPicker(s) },
+            getString(R.string.menu_add_home) to { pinShortcut(s) },
+            getString(R.string.menu_copy_link) to { copyDeepLink(s) },
+            getString(R.string.menu_edit) to { Dialogs.editSite(this, s) { updated -> updateShortcut(updated); render() } },
+            getString(R.string.delete) to {
+                Dialogs.confirm(
+                    this, getString(R.string.delete_title, s.name), getString(R.string.delete_site_msg),
+                    getString(R.string.delete),
+                ) {
                     Store.deleteSite(this, s.id)
                     try {
-                        ShortcutManagerCompat.disableShortcuts(this, listOf(shortcutId(s)), "This web app was removed")
+                        ShortcutManagerCompat.disableShortcuts(this, listOf(shortcutId(s)), getString(R.string.shortcut_removed))
                     } catch (_: Exception) {
                     }
                     render()
@@ -122,17 +152,21 @@ class MainActivity : AppCompatActivity() {
 
     private fun profileMenu(p: UserProfile) {
         Dialogs.menu(this, p.name, listOf(
-            "Edit name / PIN" to { Dialogs.withPin(this, p) { Dialogs.editProfile(this, p) { render() } } },
-            "Sign out of everything" to {
-                Dialogs.confirm(this, "Sign ${p.name} out?", "Removes all saved logins and site data for ${p.name}. " +
-                    "The profile itself stays.", "Sign out") {
+            getString(R.string.menu_edit_profile) to { Dialogs.withPin(this, p) { Dialogs.editProfile(this, p) { render() } } },
+            getString(R.string.menu_sign_out) to {
+                Dialogs.confirm(
+                    this, getString(R.string.sign_out_title, p.name), getString(R.string.sign_out_msg, p.name),
+                    getString(R.string.sign_out),
+                ) {
                     WebProfiles.clearData(this, p)
-                    Toast.makeText(this, "${p.name} is signed out", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.signed_out, p.name), Toast.LENGTH_SHORT).show()
                 }
             },
-            "Delete profile" to {
-                Dialogs.confirm(this, "Delete ${p.name}?", "Removes the profile and all of its saved logins. " +
-                    "(Forgot the PIN? Delete the profile and create it again.)", "Delete") {
+            getString(R.string.menu_delete_profile) to {
+                Dialogs.confirm(
+                    this, getString(R.string.delete_title, p.name), getString(R.string.delete_profile_msg),
+                    getString(R.string.delete),
+                ) {
                     WebProfiles.delete(this, p)
                     Store.deleteProfile(this, p.id)
                     render()
@@ -156,7 +190,7 @@ class MainActivity : AppCompatActivity() {
         val icon: Bitmap = Ui.avatar(Ui.initials(s.name), Ui.siteColor(s), 192)
         return ShortcutInfoCompat.Builder(this, shortcutId(s))
             .setShortLabel(s.name)
-            .setLongLabel("${s.name} (choose profile)")
+            .setLongLabel(getString(R.string.shortcut_long_label, s.name))
             .setIcon(IconCompat.createWithBitmap(icon))
             .setIntent(intent)
             .build()
@@ -165,11 +199,10 @@ class MainActivity : AppCompatActivity() {
     private fun pinShortcut(s: Site) {
         if (!ShortcutManagerCompat.isRequestPinShortcutSupported(this)) {
             AlertDialog.Builder(this)
-                .setTitle("Launcher can't add shortcuts")
-                .setMessage("This home screen doesn't let apps add shortcuts (common with Zebra Enterprise Home Screen " +
-                    "and other MDM launchers). Point the launcher tile at this link instead:\n\n${deepLink(s)}")
-                .setPositiveButton("Copy link") { _, _ -> copyDeepLink(s) }
-                .setNegativeButton("Close", null)
+                .setTitle(R.string.launcher_no_shortcuts_title)
+                .setMessage(getString(R.string.launcher_no_shortcuts_msg, deepLink(s)))
+                .setPositiveButton(R.string.copy_link) { _, _ -> copyDeepLink(s) }
+                .setNegativeButton(R.string.close, null)
                 .show()
             return
         }
@@ -188,23 +221,26 @@ class MainActivity : AppCompatActivity() {
     private fun copyDeepLink(s: Site) {
         val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("Deep link", deepLink(s)))
-        Toast.makeText(this, "Copied: ${deepLink(s)}", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, getString(R.string.copied, deepLink(s)), Toast.LENGTH_LONG).show()
     }
 
     // ---- small view builders ----
 
-    private fun sectionHeader(title: String, onAdd: () -> Unit): View {
+    private fun sectionHeader(title: String, onAdd: (() -> Unit)?): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), dp(20), 0, dp(6))
+            minimumHeight = dp(64)
+            setPadding(dp(4), dp(16), 0, dp(4))
         }
         row.addView(Ui.text(this, title, 18f, Ui.TEXT, bold = true), LinearLayout.LayoutParams(0, WRAP, 1f))
-        row.addView(Ui.text(this, "+ Add", 15f, Ui.ACCENT, bold = true).apply {
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = Ui.ripple(this@MainActivity)
-            setOnClickListener { onAdd() }
-        })
+        if (onAdd != null) {
+            row.addView(Ui.text(this, getString(R.string.add), 15f, Ui.ACCENT, bold = true).apply {
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                background = Ui.ripple(this@MainActivity)
+                setOnClickListener { onAdd() }
+            })
+        }
         return row
     }
 
@@ -230,7 +266,7 @@ class MainActivity : AppCompatActivity() {
         texts.addView(Ui.text(this, title, 16f, Ui.TEXT, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
         texts.addView(Ui.text(this, subtitle, 13f, Ui.SUBTLE).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
         row.addView(texts, LinearLayout.LayoutParams(0, WRAP, 1f))
-        row.addView(Ui.iconButton(this, R.drawable.ic_more, "More", Ui.SUBTLE) { onMore() })
+        row.addView(Ui.iconButton(this, R.drawable.ic_more, getString(R.string.more), Ui.SUBTLE) { onMore() })
         return LinearLayout(this).apply {
             setPadding(0, dp(4), 0, dp(4))
             addView(row, LinearLayout.LayoutParams(MATCH, WRAP))

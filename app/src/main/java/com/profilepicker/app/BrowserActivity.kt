@@ -105,7 +105,7 @@ class BrowserActivity : AppCompatActivity() {
             setBackgroundColor(profile.color)
             setPadding(dp(2), 0, dp(2), 0)
         }
-        bar.addView(Ui.iconButton(this, R.drawable.ic_back, "Back") { if (web.canGoBack()) web.goBack() })
+        bar.addView(Ui.iconButton(this, R.drawable.ic_back, getString(R.string.browser_back)) { if (web.canGoBack()) web.goBack() })
 
         // Tapping who-you-are also switches profile.
         val who = LinearLayout(this).apply {
@@ -127,9 +127,9 @@ class BrowserActivity : AppCompatActivity() {
         who.addView(texts, LinearLayout.LayoutParams(0, WRAP, 1f))
         bar.addView(who, LinearLayout.LayoutParams(0, MATCH, 1f))
 
-        bar.addView(Ui.iconButton(this, R.drawable.ic_home, "Start page") { web.loadUrl(homeUrl) })
-        bar.addView(Ui.iconButton(this, R.drawable.ic_refresh, "Reload") { web.reload() })
-        bar.addView(Ui.iconButton(this, R.drawable.ic_switch, "Switch profile") { switchProfile() })
+        bar.addView(Ui.iconButton(this, R.drawable.ic_home, getString(R.string.browser_home)) { web.loadUrl(homeUrl) })
+        bar.addView(Ui.iconButton(this, R.drawable.ic_refresh, getString(R.string.browser_reload)) { web.reload() })
+        bar.addView(Ui.iconButton(this, R.drawable.ic_switch, getString(R.string.browser_switch)) { switchProfile() })
         return bar
     }
 
@@ -184,7 +184,7 @@ class BrowserActivity : AppCompatActivity() {
         } catch (e: ActivityNotFoundException) {
             val fallback = intent.getStringExtra("browser_fallback_url")
             if (fallback != null) view.loadUrl(fallback)
-            else Toast.makeText(this, "No app on this device can open that link", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(this, R.string.no_app_for_link, Toast.LENGTH_SHORT).show()
         }
         return true
     }
@@ -246,9 +246,9 @@ class BrowserActivity : AppCompatActivity() {
             setBackgroundColor(profile.color)
             setPadding(dp(16), 0, dp(2), 0)
         }
-        bar.addView(Ui.text(this, "${profile.name} · window", 15f, Color.WHITE, bold = true),
+        bar.addView(Ui.text(this, getString(R.string.popup_title, profile.name), 15f, Color.WHITE, bold = true),
             LinearLayout.LayoutParams(0, WRAP, 1f))
-        bar.addView(Ui.iconButton(this, R.drawable.ic_close, "Close") { dialog.dismiss() })
+        bar.addView(Ui.iconButton(this, R.drawable.ic_close, getString(R.string.close)) { dialog.dismiss() })
         box.addView(bar, LinearLayout.LayoutParams(MATCH, dp(52)))
         box.addView(pw, LinearLayout.LayoutParams(MATCH, 0, 1f))
 
@@ -276,7 +276,7 @@ class BrowserActivity : AppCompatActivity() {
 
     private fun download(url: String, userAgent: String?, contentDisposition: String?, mime: String?) {
         if (!URLUtil.isNetworkUrl(url)) {
-            Toast.makeText(this, "This kind of download isn't supported", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.download_unsupported, Toast.LENGTH_SHORT).show()
             return
         }
         try {
@@ -290,9 +290,9 @@ class BrowserActivity : AppCompatActivity() {
                 setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
             }
             (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
-            Toast.makeText(this, "Downloading $fileName", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.downloading, fileName), Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            Toast.makeText(this, "Download failed: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.download_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
         }
     }
 

@@ -1,5 +1,98 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- English (default). Norwegian lives in values-nb/strings.xml: keep the two files in step. -->
 <resources>
     <string name="app_name">Profile Picker</string>
     <string name="picker_label">Choose profile</string>
+
+    <!-- Common -->
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="close">Close</string>
+    <string name="add">+ Add</string>
+    <string name="more">More</string>
+
+    <!-- Picker -->
+    <string name="picker_title">Open %1$s</string>
+    <string name="picker_subtitle">Who\'s using the scanner?</string>
+    <string name="picker_manage">Manage apps &amp; profiles</string>
+    <string name="picker_empty">No profiles yet. Create yours to get started.</string>
+    <string name="picker_missing_site">This shortcut\'s web app no longer exists. Add it again in the settings.</string>
+    <string name="pin_badge">PIN</string>
+    <string name="new_profile">New profile</string>
+    <string name="edit_profile">Edit profile</string>
+
+    <!-- PIN and profile dialogs -->
+    <string name="pin_wrong">Wrong PIN, try again</string>
+    <string name="profile_name_hint">Name</string>
+    <string name="pin_optional">PIN (optional)</string>
+    <string name="pin_hint_keep">Leave empty to keep current PIN</string>
+    <string name="pin_hint_new">4 digits, or leave empty</string>
+    <string name="pin_remove">Remove PIN</string>
+    <string name="error_name">Enter a name</string>
+    <string name="error_pin">The PIN must be exactly 4 digits</string>
+
+    <!-- Web app dialog -->
+    <string name="site_add">Add web app</string>
+    <string name="site_edit">Edit web app</string>
+    <string name="site_name_hint">Name shown on the shortcut, e.g. Picking</string>
+    <string name="error_url">Enter a web address</string>
+
+    <!-- Browser -->
+    <string name="browser_back">Back</string>
+    <string name="browser_home">Start page</string>
+    <string name="browser_reload">Reload</string>
+    <string name="browser_switch">Switch profile</string>
+    <string name="popup_title">%1$s · window</string>
+    <string name="no_app_for_link">No app on this device can open that link</string>
+    <string name="download_unsupported">This kind of download isn\'t supported</string>
+    <string name="downloading">Downloading %1$s</string>
+    <string name="download_failed">Download failed: %1$s</string>
+
+    <!-- Settings -->
+    <string name="main_subtitle">Web apps and the people who use this scanner</string>
+    <string name="warn_old_webview">This scanner\'s Android System WebView is too old for separate profiles. The app still works, but switching person signs the previous one out. Update \"Android System WebView\" (version 123 or newer) through Play Store or your MDM.</string>
+    <string name="section_sites">Web apps</string>
+    <string name="section_profiles">Profiles</string>
+    <string name="section_language">Language</string>
+    <string name="hint_no_sites">Add the web app your team uses, then add its shortcut to the home screen.</string>
+    <string name="hint_no_profiles">Add one profile per person, or let people create their own from the shortcut.</string>
+    <string name="profile_has_pin">Has a PIN</string>
+    <string name="profile_no_pin">No PIN</string>
+    <string name="footer_isolated">Each profile keeps its own sign-ins, so people don\'t log each other out. ✓ Separate profiles are active on this scanner.</string>
+    <string name="footer_not_isolated">Separate profiles are NOT available on this scanner (see the note at the top).</string>
+
+    <string name="shortcut_ask_title">Add to home screen?</string>
+    <string name="shortcut_ask_msg">Put a \"%1$s\" shortcut on the home screen. Tapping it will ask who is using the scanner.</string>
+    <string name="shortcut_add">Add shortcut</string>
+    <string name="shortcut_long_label">%1$s (choose profile)</string>
+    <string name="shortcut_removed">This web app was removed</string>
+
+    <string name="menu_open">Open</string>
+    <string name="menu_add_home">Add to home screen</string>
+    <string name="menu_copy_link">Copy deep link (for MDM / launchers)</string>
+    <string name="menu_edit">Edit</string>
+    <string name="delete_title">Delete %1$s?</string>
+    <string name="delete_site_msg">Its home-screen shortcut will stop working.</string>
+
+    <string name="menu_edit_profile">Edit name / PIN</string>
+    <string name="menu_sign_out">Sign out of everything</string>
+    <string name="sign_out_title">Sign %1$s out?</string>
+    <string name="sign_out_msg">Removes all saved logins and site data for %1$s. The profile itself stays.</string>
+    <string name="sign_out">Sign out</string>
+    <string name="signed_out">%1$s is signed out</string>
+    <string name="menu_delete_profile">Delete profile</string>
+    <string name="delete_profile_msg">Removes the profile and all of its saved logins. (Forgot the PIN? Delete the profile and create it again.)</string>
+
+    <string name="launcher_no_shortcuts_title">Launcher can\'t add shortcuts</string>
+    <string name="launcher_no_shortcuts_msg">This home screen doesn\'t let apps add shortcuts (common with Zebra Enterprise Home Screen and other MDM launchers). Point the launcher tile at this link instead:\n\n%1$s</string>
+    <string name="copy_link">Copy link</string>
+    <string name="copied">Copied: %1$s</string>
+
+    <!-- Language -->
+    <string name="language_change">Tap to change</string>
+    <string name="lang_system">Scanner\'s language (%1$s)</string>
+    <!-- Each language is named in its own language, so it is recognisable whatever is shown now. -->
+    <string name="lang_english" translatable="false">English</string>
+    <string name="lang_norwegian" translatable="false">Norsk (bokmål)</string>
 </resources>

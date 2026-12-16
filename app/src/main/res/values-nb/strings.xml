@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Norsk (bokmål). "Scanner" heter "håndterminalen" her. Hold i takt med values/strings.xml. -->
+<resources>
+    <string name="app_name">Profilvelger</string>
+    <string name="picker_label">Velg profil</string>
+
+    <!-- Felles -->
+    <string name="cancel">Avbryt</string>
+    <string name="save">Lagre</string>
+    <string name="delete">Slett</string>
+    <string name="close">Lukk</string>
+    <string name="add">+ Legg til</string>
+    <string name="more">Mer</string>
+
+    <!-- Profilvelger -->
+    <string name="picker_title">Åpne %1$s</string>
+    <string name="picker_subtitle">Hvem bruker håndterminalen?</string>
+    <string name="picker_manage">Administrer apper og profiler</string>
+    <string name="picker_empty">Ingen profiler ennå. Lag din egen for å komme i gang.</string>
+    <string name="picker_missing_site">Webappen til denne snarveien finnes ikke lenger. Legg den til på nytt i innstillingene.</string>
+    <string name="pin_badge">PIN</string>
+    <string name="new_profile">Ny profil</string>
+    <string name="edit_profile">Rediger profil</string>
+
+    <!-- PIN og profil -->
+    <string name="pin_wrong">Feil PIN, prøv igjen</string>
+    <string name="profile_name_hint">Navn</string>
+    <string name="pin_optional">PIN (valgfritt)</string>
+    <string name="pin_hint_keep">La stå tomt for å beholde nåværende PIN</string>
+    <string name="pin_hint_new">4 siffer, eller la stå tomt</string>
+    <string name="pin_remove">Fjern PIN</string>
+    <string name="error_name">Skriv inn et navn</string>
+    <string name="error_pin">PIN-koden må være nøyaktig 4 siffer</string>
+
+    <!-- Webapp -->
+    <string name="site_add">Legg til webapp</string>
+    <string name="site_edit">Rediger webapp</string>
+    <string name="site_name_hint">Navn på snarveien, f.eks. Plukking</string>
+    <string name="error_url">Skriv inn en nettadresse</string>
+
+    <!-- Nettleser -->
+    <string name="browser_back">Tilbake</string>
+    <string name="browser_home">Startside</string>
+    <string name="browser_reload">Last inn på nytt</string>
+    <string name="browser_switch">Bytt profil</string>
+    <string name="popup_title">%1$s · vindu</string>
+    <string name="no_app_for_link">Ingen app på håndterminalen kan åpne den lenken</string>
+    <string name="download_unsupported">Denne typen nedlasting støttes ikke</string>
+    <string name="downloading">Laster ned %1$s</string>
+    <string name="download_failed">Nedlastingen mislyktes: %1$s</string>
+
+    <!-- Innstillinger -->
+    <string name="main_subtitle">Webapper og personene som bruker håndterminalen</string>
+    <string name="warn_old_webview">Android System WebView på denne håndterminalen er for gammel til separate profiler. Appen virker likevel, men når en annen person velges, blir den forrige logget ut. Oppdater «Android System WebView» (versjon 123 eller nyere) via Play Butikk eller MDM.</string>
+    <string name="section_sites">Webapper</string>
+    <string name="section_profiles">Profiler</string>
+    <string name="section_language">Språk</string>
+    <string name="hint_no_sites">Legg til webappen teamet ditt bruker, og legg snarveien på startskjermen.</string>
+    <string name="hint_no_profiles">Legg til én profil per person, eller la folk lage sin egen fra snarveien.</string>
+    <string name="profile_has_pin">Har PIN</string>
+    <string name="profile_no_pin">Ingen PIN</string>
+    <string name="footer_isolated">Hver profil har sine egne innlogginger, så ingen logger hverandre ut. ✓ Separate profiler er aktive på denne håndterminalen.</string>
+    <string name="footer_not_isolated">Separate profiler er IKKE tilgjengelig på denne håndterminalen (se merknaden øverst).</string>
+
+    <string name="shortcut_ask_title">Legge til på startskjermen?</string>
+    <string name="shortcut_ask_msg">Legg en snarvei til «%1$s» på startskjermen. Når den trykkes, spør den hvem som bruker håndterminalen.</string>
+    <string name="shortcut_add">Legg til snarvei</string>
+    <string name="shortcut_long_label">%1$s (velg profil)</string>
+    <string name="shortcut_removed">Denne webappen er fjernet</string>
+
+    <string name="menu_open">Åpne</string>
+    <string name="menu_add_home">Legg til på startskjermen</string>
+    <string name="menu_copy_link">Kopier dyplenke (for MDM / startskjermer)</string>
+    <string name="menu_edit">Rediger</string>
+    <string name="delete_title">Slette %1$s?</string>
+    <string name="delete_site_msg">Snarveien på startskjermen slutter å virke.</string>
+
+    <string name="menu_edit_profile">Endre navn / PIN</string>
+    <string name="menu_sign_out">Logg ut av alt</string>
+    <string name="sign_out_title">Logge ut %1$s?</string>
+    <string name="sign_out_msg">Fjerner alle lagrede innlogginger og nettstedsdata for %1$s. Selve profilen blir værende.</string>
+    <string name="sign_out">Logg ut</string>
+    <string name="signed_out">%1$s er logget ut</string>
+    <string name="menu_delete_profile">Slett profil</string>
+    <string name="delete_profile_msg">Fjerner profilen og alle lagrede innlogginger. (Glemt PIN? Slett profilen og lag den på nytt.)</string>
+
+    <string name="launcher_no_shortcuts_title">Startskjermen kan ikke legge til snarveier</string>
+    <string name="launcher_no_shortcuts_msg">Denne startskjermen lar ikke apper legge til snarveier (vanlig med Zebra Enterprise Home Screen og andre MDM-startskjermer). Pek en flis på startskjermen til denne lenken i stedet:\n\n%1$s</string>
+    <string name="copy_link">Kopier lenke</string>
+    <string name="copied">Kopiert: %1$s</string>
+
+    <!-- Språk -->
+    <string name="language_change">Trykk for å endre</string>
+    <string name="lang_system">Håndterminalens språk (%1$s)</string>
+</resources>

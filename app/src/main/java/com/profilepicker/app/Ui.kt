@@ -2,6 +2,7 @@ package com.profilepicker.app
 
 import android.app.Activity
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -12,6 +13,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.text.InputFilter
 import android.text.InputType
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
@@ -42,6 +44,7 @@ object Ui {
     val SUBTLE = 0xFF6B7280.toInt()
     val BORDER = 0xFFE5E7EB.toInt()
     val ACCENT = 0xFF1F6FEB.toInt()
+    val ACCENT_SOFT = 0xFFE3EDFD.toInt()
     val WARN_BG = 0xFFFFF4E5.toInt()
     val WARN_TEXT = 0xFF8A4B00.toInt()
     val ERROR = 0xFFCF222E.toInt()
@@ -74,6 +77,23 @@ object Ui {
         return bmp
     }
 
+    /** Same size as [avatar], but with a drawn (not typed) plus, so it sits exactly in the middle. */
+    fun plusBadge(color: Int, background: Int, sizePx: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = background
+        val c = sizePx / 2f
+        canvas.drawCircle(c, c, c, paint)
+        paint.color = color
+        paint.strokeWidth = sizePx * 0.08f
+        paint.strokeCap = Paint.Cap.ROUND
+        val arm = sizePx * 0.22f
+        canvas.drawLine(c - arm, c, c + arm, c, paint)
+        canvas.drawLine(c, c - arm, c, c + arm, paint)
+        return bmp
+    }
+
     fun rounded(color: Int, radiusPx: Int, strokeColor: Int? = null, strokePx: Int = 0) =
         GradientDrawable().apply {
             setColor(color)
@@ -97,10 +117,37 @@ object Ui {
             if (bold) typeface = Typeface.DEFAULT_BOLD
         }
 
+    /** Full-width, single-line, truly centred label (no font padding pushing it off-centre). */
+    fun centeredText(c: Context, s: CharSequence, sp: Float, color: Int = TEXT, bold: Boolean = false) =
+        text(c, s, sp, color, bold).apply {
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+            includeFontPadding = false
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(MATCH, WRAP)
+        }
+
+    /** Small lock + "PIN" line used on profile tiles. */
+    fun pinLabel(c: Context): TextView = text(c, c.getString(R.string.pin_badge), 12f, SUBTLE).apply {
+        // Wrap width (not full width) so the lock icon sits right next to the centred text.
+        gravity = Gravity.CENTER_VERTICAL
+        includeFontPadding = false
+        layoutParams = LinearLayout.LayoutParams(WRAP, WRAP)
+        val lock = ContextCompat.getDrawable(c, R.drawable.ic_lock)?.mutate()
+        if (lock != null) {
+            val s = c.dp(13)
+            lock.setBounds(0, 0, s, s)
+            lock.setTint(SUBTLE)
+            setCompoundDrawablesRelative(lock, null, null, null)
+            compoundDrawablePadding = c.dp(4)
+        }
+    }
+
     fun iconButton(c: Context, icon: Int, description: String, tint: Int = Color.WHITE, onClick: () -> Unit) =
         ImageView(c).apply {
             setImageResource(icon)
-            setColorFilter(tint)
+            imageTintList = ColorStateList.valueOf(tint)
             contentDescription = description
             scaleType = ImageView.ScaleType.CENTER
             background = ripple(c, borderless = true)
@@ -135,7 +182,7 @@ object Dialogs {
             .setTitle(title)
             .setMessage(message)
             .setPositiveButton(ok) { _, _ -> onOk() }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -163,18 +210,12 @@ object Dialogs {
         }
         val avatar = ImageView(a).apply { setImageBitmap(Ui.avatar(Ui.initials(p.name), p.color, a.dp(56))) }
         root.addView(avatar, LinearLayout.LayoutParams(a.dp(56), a.dp(56)))
-        root.addView(Ui.text(a, p.name, 20f, bold = true).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, a.dp(8), 0, 0)
-        })
-        val dots = Ui.text(a, "", 30f, Ui.TEXT).apply {
-            gravity = Gravity.CENTER
-            letterSpacing = 0.3f
-        }
+        root.addView(Ui.centeredText(a, p.name, 20f, bold = true).apply { setPadding(0, a.dp(10), 0, 0) })
+        val dots = Ui.centeredText(a, "", 30f, Ui.TEXT).apply { setPadding(0, a.dp(8), 0, a.dp(4)) }
         root.addView(dots)
-        val error = Ui.text(a, "Wrong PIN, try again", 14f, Ui.ERROR).apply {
-            gravity = Gravity.CENTER
+        val error = Ui.centeredText(a, a.getString(R.string.pin_wrong), 14f, Ui.ERROR).apply {
             visibility = View.INVISIBLE
+            setPadding(0, 0, 0, a.dp(8))
         }
         root.addView(error)
 
@@ -230,7 +271,7 @@ object Dialogs {
 
         dialog = AlertDialog.Builder(a)
             .setView(root)
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.cancel, null)
             .create()
         dialog.setOnKeyListener { _, keyCode, event ->
             when {
@@ -259,40 +300,40 @@ object Dialogs {
             setPadding(a.dp(24), a.dp(8), a.dp(24), 0)
         }
         val name = EditText(a).apply {
-            hint = "Name"
+            hint = a.getString(R.string.profile_name_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
             setSingleLine()
             setText(existing?.name ?: "")
         }
         box.addView(name)
 
-        box.addView(Ui.text(a, "PIN (optional)", 13f, Ui.SUBTLE).apply { setPadding(0, a.dp(12), 0, 0) })
+        box.addView(Ui.text(a, a.getString(R.string.pin_optional), 13f, Ui.SUBTLE).apply { setPadding(0, a.dp(12), 0, 0) })
         val pin = EditText(a).apply {
-            hint = if (existing?.hasPin == true) "Leave empty to keep current PIN" else "4 digits, or leave empty"
+            hint = a.getString(if (existing?.hasPin == true) R.string.pin_hint_keep else R.string.pin_hint_new)
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
             filters = arrayOf(InputFilter.LengthFilter(4))
             setSingleLine()
         }
         box.addView(pin)
-        val removePin = CheckBox(a).apply { text = "Remove PIN" }
+        val removePin = CheckBox(a).apply { text = a.getString(R.string.pin_remove) }
         if (existing?.hasPin == true) box.addView(removePin)
 
         val dialog = AlertDialog.Builder(a)
-            .setTitle(if (existing == null) "New profile" else "Edit profile")
+            .setTitle(if (existing == null) R.string.new_profile else R.string.edit_profile)
             .setView(box)
-            .setPositiveButton("Save", null)
-            .setNegativeButton("Cancel", null)
+            .setPositiveButton(R.string.save, null)
+            .setNegativeButton(R.string.cancel, null)
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val n = name.text.toString().trim()
                 if (n.isEmpty()) {
-                    name.error = "Enter a name"
+                    name.error = a.getString(R.string.error_name)
                     return@setOnClickListener
                 }
                 val pv = pin.text.toString()
                 if (pv.isNotEmpty() && (pv.length != 4 || !pv.all { it.isDigit() })) {
-                    pin.error = "The PIN must be exactly 4 digits"
+                    pin.error = a.getString(R.string.error_pin)
                     return@setOnClickListener
                 }
                 val hash = when {
@@ -318,7 +359,7 @@ object Dialogs {
             setPadding(a.dp(24), a.dp(8), a.dp(24), 0)
         }
         val name = EditText(a).apply {
-            hint = "Name shown on the shortcut, e.g. Picking"
+            hint = a.getString(R.string.site_name_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setSingleLine()
             setText(existing?.name ?: "")
@@ -333,16 +374,16 @@ object Dialogs {
         box.addView(url)
 
         val dialog = AlertDialog.Builder(a)
-            .setTitle(if (existing == null) "Add web app" else "Edit web app")
+            .setTitle(if (existing == null) R.string.site_add else R.string.site_edit)
             .setView(box)
-            .setPositiveButton("Save", null)
-            .setNegativeButton("Cancel", null)
+            .setPositiveButton(R.string.save, null)
+            .setNegativeButton(R.string.cancel, null)
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val u = Ui.normalizeUrl(url.text.toString())
                 if (url.text.isBlank() || !URLUtil.isNetworkUrl(u) || Uri.parse(u).host.isNullOrEmpty()) {
-                    url.error = "Enter a web address"
+                    url.error = a.getString(R.string.error_url)
                     return@setOnClickListener
                 }
                 val n = name.text.toString().trim().ifEmpty { Ui.hostOf(u) }

@@ -30,6 +30,14 @@ Profile menu (tap a profile in settings): edit name/PIN (asks for the PIN first)
 of everything* (clears that person's logins), *Delete profile*. Forgot the PIN? Delete the
 profile and create it again.
 
+## Language
+
+The app ships in English and Norwegian (bokmål). By default it follows the scanner's
+language. To override it, go to *Manage apps & profiles* → **Language**. On Android 13+ the same choice
+is also under *Settings → Apps → Profile Picker → Language*.
+Texts live in `app/src/main/res/values/strings.xml` (English) and `values-nb/strings.xml`
+(Norwegian, where "scanner" is "håndterminalen"). Keep the two files in step.
+
 ## Locked-down launchers (Zebra Enterprise Home Screen, MDM kiosks)
 
 If the launcher won't let apps add shortcuts, point a launcher tile at a deep link instead:
