@@ -43,6 +43,8 @@ class BrowserActivity : AppCompatActivity() {
     private lateinit var siteName: String
     private lateinit var web: WebView
     private lateinit var progress: ProgressBar
+    private lateinit var keyboard: ScannerKeyboard
+    private lateinit var keyboardButton: ImageView
     private var popup: Dialog? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
@@ -71,6 +73,8 @@ class BrowserActivity : AppCompatActivity() {
             fitsSystemWindows = true
             setBackgroundColor(profile.color)
         }
+        web = newWebView(allowPopups = true)
+        keyboard = ScannerKeyboard(web, profile.keyboardOff, window)
         root.addView(buildBar(), LinearLayout.LayoutParams(MATCH, dp(52)))
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -80,8 +84,7 @@ class BrowserActivity : AppCompatActivity() {
         }
         root.addView(progress, LinearLayout.LayoutParams(MATCH, dp(3)))
 
-        web = newWebView(allowPopups = true)
-        web.webViewClient = Client()
+        web.webViewClient = Client(keyboard)
         web.webChromeClient = Chrome()
         web.setDownloadListener { u, ua, cd, mime, _ -> download(u, ua, cd, mime) }
         root.addView(web, LinearLayout.LayoutParams(MATCH, 0, 1f))
@@ -127,10 +130,33 @@ class BrowserActivity : AppCompatActivity() {
         who.addView(texts, LinearLayout.LayoutParams(0, WRAP, 1f))
         bar.addView(who, LinearLayout.LayoutParams(0, MATCH, 1f))
 
+        keyboardButton = Ui.iconButton(this, R.drawable.ic_keyboard, "") { toggleKeyboard() }
+        showKeyboardState()
+        bar.addView(keyboardButton)
         bar.addView(Ui.iconButton(this, R.drawable.ic_home, getString(R.string.browser_home)) { web.loadUrl(homeUrl) })
         bar.addView(Ui.iconButton(this, R.drawable.ic_refresh, getString(R.string.browser_reload)) { web.reload() })
         bar.addView(Ui.iconButton(this, R.drawable.ic_switch, getString(R.string.browser_switch)) { switchProfile() })
         return bar
+    }
+
+    /** Flips scanner mode and saves it in this person's profile, so it sticks next time. */
+    private fun toggleKeyboard() {
+        val latest = Store.profile(this, profile.id) ?: profile
+        profile = latest.copy(keyboardOff = !profile.keyboardOff)
+        Store.upsertProfile(this, profile)
+        keyboard.set(profile.keyboardOff)
+        showKeyboardState()
+        Toast.makeText(
+            this,
+            if (profile.keyboardOff) R.string.keyboard_off_toast else R.string.keyboard_on_toast,
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
+
+    private fun showKeyboardState() {
+        keyboardButton.setImageResource(if (profile.keyboardOff) R.drawable.ic_keyboard_off else R.drawable.ic_keyboard)
+        keyboardButton.contentDescription =
+            getString(if (profile.keyboardOff) R.string.keyboard_turn_on else R.string.keyboard_turn_off)
     }
 
     private fun switchProfile() {
@@ -189,9 +215,22 @@ class BrowserActivity : AppCompatActivity() {
         return true
     }
 
-    private inner class Client : WebViewClient() {
+    private inner class Client(private val kb: ScannerKeyboard) : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
             handleNonWeb(view, request.url)
+
+        override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            kb.onUrl(url)
+        }
+
+        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+            kb.onUrl(url) // also catches single-page-app navigation
+        }
+
+        override fun onPageFinished(view: WebView, url: String?) {
+            kb.onUrl(url)
+            kb.onPageLoaded()
+        }
     }
 
     private inner class Chrome : WebChromeClient() {
@@ -227,7 +266,7 @@ class BrowserActivity : AppCompatActivity() {
     private fun openPopup(resultMsg: Message) {
         popup?.dismiss()
         val pw = newWebView(allowPopups = false)
-        pw.webViewClient = Client()
+        pw.webViewClient = Client(ScannerKeyboard(pw, profile.keyboardOff))
         val dialog = Dialog(this, android.R.style.Theme_Material_Light_NoActionBar)
         pw.webChromeClient = object : WebChromeClient() {
             override fun onCloseWindow(window: WebView?) {

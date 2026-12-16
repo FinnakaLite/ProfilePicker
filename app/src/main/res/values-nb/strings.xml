@@ -44,6 +44,10 @@
     <string name="browser_reload">Last inn på nytt</string>
     <string name="browser_switch">Bytt profil</string>
     <string name="popup_title">%1$s · vindu</string>
+    <string name="keyboard_turn_off">Slå av skjermtastaturet (skannermodus)</string>
+    <string name="keyboard_turn_on">Slå på skjermtastaturet</string>
+    <string name="keyboard_off_toast">Tastaturet er av for skanning. Påloggingssider viser det fortsatt.</string>
+    <string name="keyboard_on_toast">Tastaturet er på</string>
     <string name="no_app_for_link">Ingen app på håndterminalen kan åpne den lenken</string>
     <string name="download_unsupported">Denne typen nedlasting støttes ikke</string>
     <string name="downloading">Laster ned %1$s</string>

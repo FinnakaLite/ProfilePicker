@@ -25,6 +25,10 @@ in someone else's account, but people then have to sign in again after a switch.
    The PIN is optional: leave it empty for no PIN.
 4. In the web app, the coloured top bar shows who is signed in. Tap the name or the
    people icon to switch person.
+5. The keyboard button in the top bar turns on **scanner mode**: the on-screen keyboard stays
+   hidden so it doesn't cover the screen, but fields still take focus and scans still land in them.
+   It's remembered per profile. Microsoft/ADFS sign-in pages always get the keyboard, so people
+   can type their password without switching it back on.
 
 Profile menu (tap a profile in settings): edit name/PIN (asks for the PIN first), *Sign out
 of everything* (clears that person's logins), *Delete profile*. Forgot the PIN? Delete the

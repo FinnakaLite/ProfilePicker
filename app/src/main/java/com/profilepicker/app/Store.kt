@@ -12,6 +12,11 @@ data class UserProfile(
     /** SHA-256 of the optional 4-digit PIN, or null when the profile has no PIN. */
     val pinHash: String?,
     val color: Int,
+    /**
+     * Scanner mode: the on-screen keyboard stays hidden in the web app so it doesn't cover the
+     * screen while scanning. Sign-in pages still get the keyboard. Toggled from the browser bar.
+     */
+    val keyboardOff: Boolean = false,
 ) {
     val hasPin: Boolean get() = pinHash != null
     /** Name of the isolated WebView profile that holds this person's logins. */
@@ -63,6 +68,7 @@ object Store {
                 name = o.getString("name"),
                 pinHash = if (o.isNull("pin")) null else o.getString("pin").ifEmpty { null },
                 color = o.optInt("color", COLORS[0]),
+                keyboardOff = o.optBoolean("keyboardOff", false),
             )
         }.sortedBy { it.name.lowercase() }
     }
@@ -90,6 +96,7 @@ object Store {
                     .put("name", it.name)
                     .put("pin", it.pinHash ?: JSONObject.NULL)
                     .put("color", it.color)
+                    .put("keyboardOff", it.keyboardOff)
             )
         }
         prefs(c).edit().putString(K_PROFILES, arr.toString()).apply()
