@@ -23,7 +23,8 @@ import androidx.webkit.WebViewFeature
  * Sign-in pages (Microsoft, ADFS and similar) are always left alone, so people can type
  * their password even with the keyboard switched off.
  *
- * [window] is null for the sign-in popup, which always keeps its keyboard.
+ * [window] is null for the sign-in popup: it shares the screen's window, which the screen's own
+ * ScannerKeyboard un-blocks (via [setSuspended]) while the popup is open.
  */
 class ScannerKeyboard(
     private val webView: WebView,
@@ -33,6 +34,7 @@ class ScannerKeyboard(
 
     private var handler: ScriptHandler? = null
     private var onSignInPage = false
+    private var suspended = false
 
     init {
         register()
@@ -57,9 +59,15 @@ class ScannerKeyboard(
         applyWindowFlag()
     }
 
+    /** Lets the keyboard through while something else in the same window needs it (the sign-in popup). */
+    fun setSuspended(suspended: Boolean) {
+        this.suspended = suspended
+        applyWindowFlag()
+    }
+
     private fun applyWindowFlag() {
         val w = window ?: return
-        val block = off && !onSignInPage
+        val block = off && !onSignInPage && !suspended
         val flag = WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
         val blocking = (w.attributes.flags and flag) != 0
         if (block == blocking) return
