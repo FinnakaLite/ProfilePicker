@@ -235,7 +235,8 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.menu_copy_link) to { copyDeepLink(s) },
         )
         if (!s.managed) {
-            items += getString(R.string.menu_edit) to {
+            // With allow_user_webapps=false, re-pointing an old web app would be adding a new one.
+            if (Store.policyFlags(this).allowUserSites) items += getString(R.string.menu_edit) to {
                 Dialogs.editSite(this, s) { updated -> Shortcuts.update(this, listOf(updated)); render() }
             }
             items += getString(R.string.delete) to {

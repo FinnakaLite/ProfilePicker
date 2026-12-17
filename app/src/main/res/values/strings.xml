@@ -19,6 +19,7 @@
     <string name="picker_empty">No profiles yet. Create yours to get started.</string>
     <string name="picker_missing_site">This shortcut\'s web app no longer exists. Add it again in the settings.</string>
     <string name="picker_missing_slot">Slot %1$d has no web app in the Profile Picker policy.</string>
+    <string name="picker_url_blocked">Your organization only allows its own web apps on this scanner.</string>
     <string name="pin_badge">PIN</string>
     <string name="new_profile">New profile</string>
     <string name="edit_profile">Edit profile</string>

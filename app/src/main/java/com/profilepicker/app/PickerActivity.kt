@@ -31,6 +31,8 @@ class PickerActivity : AppCompatActivity() {
 
     private var url = ""
     private var siteName = ""
+    /** A url= address was refused because the policy doesn't allow web apps of people's own. */
+    private var urlBlocked = false
     private lateinit var grid: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,8 +46,11 @@ class PickerActivity : AppCompatActivity() {
             // No settings screen: on a kiosk that would expose settings and could start
             // the "Add to home screen" prompts.
             val slot = requestedSlot()
-            val msg = if (slot != null) getString(R.string.picker_missing_slot, slot)
-            else getString(R.string.picker_missing_site)
+            val msg = when {
+                slot != null -> getString(R.string.picker_missing_slot, slot)
+                urlBlocked -> getString(R.string.picker_url_blocked)
+                else -> getString(R.string.picker_missing_site)
+            }
             Toast.makeText(applicationContext, msg, Toast.LENGTH_LONG).show()
             finish()
             return
@@ -127,13 +132,25 @@ class PickerActivity : AppCompatActivity() {
                 }
             }
             val u = data.getQueryParameter("url") ?: return false
-            url = Ui.normalizeUrl(u)
-            siteName = data.getQueryParameter("name") ?: Ui.hostOf(url)
-            return true
+            return useUrl(u, data.getQueryParameter("name"))
         }
         val u = intent.getStringExtra(EXTRA_URL) ?: return false
+        return useUrl(u, intent.getStringExtra(EXTRA_NAME))
+    }
+
+    /**
+     * A web address from a url= link or another app (always made http/https). With
+     * allow_user_webapps=false only the addresses of web apps already set up in the app are
+     * accepted, so a link or another app can't open any site it likes.
+     */
+    private fun useUrl(raw: String, name: String?): Boolean {
+        val u = Ui.normalizeUrl(raw)
+        if (!Store.policyFlags(this).allowUserSites && Store.sites(this).none { it.url == u }) {
+            urlBlocked = true
+            return false
+        }
         url = u
-        siteName = intent.getStringExtra(EXTRA_NAME) ?: Ui.hostOf(u)
+        siteName = name ?: Ui.hostOf(u)
         return true
     }
 

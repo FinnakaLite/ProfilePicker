@@ -39,7 +39,7 @@ so MDMs that support Android Enterprise app config show these fields in their co
 |---|---|---|---|
 | `webapps` | list of { `name`, `url`, `id` } | – | The web apps. `id` is optional (see below). |
 | `webapps_list` | text | – | Same thing as plain text, for consoles without list support: one `Name \| https://url` per line, or a JSON array. Combined with `webapps`. |
-| `allow_user_webapps` | bool | `true` | `false` hides the **+ Add** button, so only policy web apps exist. |
+| `allow_user_webapps` | bool | `true` | `false` hides the **+ Add** button and the **Edit** option of web apps added on the device, and `url=` links only open web apps that are already set up (see *Managed launchers*). Web apps people added before the policy arrived stay until someone deletes them. |
 | `prompt_add_shortcuts` | bool | `true` | Ask the launcher to add an icon for each new web app. |
 | `pin_app_icon` | bool | `true` | Also add a Profile Picker icon in the same prompts. Turn off if the launcher already shows it. |
 
@@ -142,6 +142,10 @@ config. Each tile can open Profile Picker's picker directly, in either of two wa
 profilepicker://open?site=picking          ← web app id (or name) from the policy
 profilepicker://open?url=https://picking.example.com&name=Picking   ← needs no policy
 ```
+
+`url=` opens any web address only while `allow_user_webapps` is `true`. With `false`, it only
+opens the address of a web app that is already in Profile Picker, so a link on a web page or
+another app can't open a site you didn't set up. Use `site=` in that case.
 
 **App + extra** (for launchers that start an activity with extras):
 

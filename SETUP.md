@@ -58,7 +58,9 @@ profilepicker://open?url=https://picking.example.com&name=Picking
 ```
 
 `site=` matches the web app's name in Profile Picker; `url=` works even if the app hasn't
-been added in settings. *Copy deep link* in a web app's menu copies the first form.
+been added in settings, unless the MDM policy sets `allow_user_webapps` to `false` (then `url=`
+only opens web apps that are already set up). *Copy deep link* in a web app's menu copies the
+first form.
 
 ## Building the APK
 
