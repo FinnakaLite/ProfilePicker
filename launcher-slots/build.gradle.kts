@@ -29,13 +29,11 @@ android {
 
     flavorDimensions += "slot"
     productFlavors {
-        listOf("#1F6FEB", "#2DA44E", "#BF8700", "#CF222E").forEachIndexed { i, color ->
-            val n = i + 1
+        (1..4).forEach { n ->
             create("slot$n") {
                 dimension = "slot"
                 applicationId = "com.profilepicker.slot$n"
                 resValue("string", "slot_label", "Slot $n")
-                resValue("color", "slot_color", color)
                 buildConfigField("String", "SLOT", "\"$n\"")
             }
         }
