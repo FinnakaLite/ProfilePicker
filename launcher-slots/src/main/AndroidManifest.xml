@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Launcher stub: no permissions, no UI. Label and site are fixed per slot in build.gradle.kts.
-     The icon is deliberately blank (res/drawable*/ic_launcher.xml): the tile shows only the label. -->
+     The icon is a plain, neutral app icon (res/mipmap-*/ic_launcher), the same for all 4 slots and
+     deliberately unlike the Profile Picker icon; the "Slot N" label tells the tiles apart. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/slot_label">
 
         <activity

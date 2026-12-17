@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Android 8+: blank adaptive icon, so the system doesn't wrap the blank legacy icon in a
-     white shape. Both layers are transparent; no monochrome layer, so themed icons stay blank. -->
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@android:color/transparent" />
-    <foreground android:drawable="@android:color/transparent" />
-</adaptive-icon>
