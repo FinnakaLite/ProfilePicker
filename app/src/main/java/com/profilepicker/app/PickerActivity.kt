@@ -232,6 +232,9 @@ class PickerActivity : AppCompatActivity() {
     private fun open(p: UserProfile) {
         startActivity(
             Intent(this, BrowserActivity::class.java)
+                // A launcher tile or link (no CLEAR_TASK) puts this screen on top of the previous
+                // person's web app; close that one, so Back can't land in their session.
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra(BrowserActivity.EXTRA_PROFILE, p.id)
                 .putExtra(EXTRA_URL, url)
                 .putExtra(EXTRA_NAME, siteName)
