@@ -18,6 +18,7 @@
     <string name="picker_manage">Administrer apper og profiler</string>
     <string name="picker_empty">Ingen profiler ennå. Lag din egen for å komme i gang.</string>
     <string name="picker_missing_site">Webappen til denne snarveien finnes ikke lenger. Legg den til på nytt i innstillingene.</string>
+    <string name="picker_missing_slot">Slot %1$d har ingen webapp i Profile Picker-policyen.</string>
     <string name="pin_badge">PIN</string>
     <string name="new_profile">Ny profil</string>
     <string name="edit_profile">Rediger profil</string>

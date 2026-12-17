@@ -21,6 +21,8 @@ class PickerActivity : AppCompatActivity() {
         const val EXTRA_SITE = "site"
         const val EXTRA_URL = "url"
         const val EXTRA_NAME = "name"
+        /** Launcher stub slot (1..4): see [Store.findSlot]. */
+        const val EXTRA_SLOT = "slot"
         const val DEEP_LINK_SCHEME = "profilepicker"
 
         private const val TILE_HEIGHT_DP = 140
@@ -33,9 +35,18 @@ class PickerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The policy is applied when the app starts, but the process may have been alive since
+        // (a policy file changed, or a policy broadcast was missed): re-read it so the web app
+        // opened is the one the policy names now. Cheap, and it only writes when it changed.
+        ManagedConfig.sync(applicationContext)
         if (!resolveTarget()) {
-            Toast.makeText(this, R.string.picker_missing_site, Toast.LENGTH_LONG).show()
-            startActivity(Intent(this, MainActivity::class.java))
+            // Say so once and close, leaving whatever was in front (the launcher) there.
+            // No settings screen: on a kiosk that would expose settings and could start
+            // the "Add to home screen" prompts.
+            val slot = requestedSlot()
+            val msg = if (slot != null) getString(R.string.picker_missing_slot, slot)
+            else getString(R.string.picker_missing_site)
+            Toast.makeText(applicationContext, msg, Toast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -70,8 +81,30 @@ class PickerActivity : AppCompatActivity() {
         if (::grid.isInitialized) render()
     }
 
+    /**
+     * The launcher-stub slot asked for, from profilepicker://open?slot=N or an extra "slot"
+     * (string or int). Null when there is none or it is not a positive number.
+     */
+    private fun requestedSlot(): Int? {
+        val data = intent.data
+        val raw: Any? = if (data != null && data.scheme == DEEP_LINK_SCHEME) {
+            data.getQueryParameter(EXTRA_SLOT)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.extras?.get(EXTRA_SLOT)
+        }
+        return raw?.toString()?.trim()?.toIntOrNull()?.takeIf { it >= 1 }
+    }
+
     /** Works out which web app to open from a shortcut, a deep link, a launcher tile or an in-app intent. */
     private fun resolveTarget(): Boolean {
+        // Launcher stubs send slot=N (and site=N, only for Profile Picker versions that predate
+        // slot=). slot= wins and is never mixed with site=, so names and ids stay unambiguous.
+        requestedSlot()?.let { slot ->
+            val s = Store.findSlot(this, slot) ?: return false
+            url = s.url; siteName = s.name
+            return true
+        }
         intent.getStringExtra(EXTRA_SITE_ID)?.let { id ->
             val s = Store.site(this, id) ?: return false
             url = s.url; siteName = s.name

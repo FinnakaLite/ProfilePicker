@@ -27,8 +27,16 @@ data class UserProfile(
  * A web app that can be opened (and pinned to the home screen).
  * [managed] web apps come from the MDM policy: the app keeps them in step with the policy,
  * and people can't edit or delete them on the device.
+ * [policyIndex] is a managed web app's position in the policy (0 = first), used by the
+ * launcher stubs' "Nth web app" fallback. -1 for web apps added on the device.
  */
-data class Site(val id: String, val name: String, val url: String, val managed: Boolean = false)
+data class Site(
+    val id: String,
+    val name: String,
+    val url: String,
+    val managed: Boolean = false,
+    val policyIndex: Int = -1,
+)
 
 /** Tiny JSON-in-SharedPreferences store. Plenty for a handful of profiles and apps. */
 object Store {
@@ -113,7 +121,10 @@ object Store {
         val arr = JSONArray(prefs(c).getString(K_SITES, "[]"))
         return (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
-            Site(o.getString("id"), o.getString("name"), o.getString("url"), o.optBoolean("managed", false))
+            Site(
+                o.getString("id"), o.getString("name"), o.getString("url"),
+                o.optBoolean("managed", false), o.optInt("policyIndex", -1),
+            )
         }.sortedWith(compareBy<Site>({ !it.managed }, { it.name.lowercase() }))
     }
 
@@ -121,7 +132,7 @@ object Store {
         if (id == null) null else sites(c).firstOrNull { it.id == id }
 
     /**
-     * Finds a site for an MDM-configured deep link, launcher tile or stub APK. The key may be
+     * Finds a site for an MDM-configured deep link or launcher tile (site=). The key may be
      * the stored id (e.g. "mdm_picking"), a managed web app's policy "id" (e.g. "picking", any
      * case, surrounding spaces ignored) or a web app's name (case-insensitive). Ids are checked
      * before names, so if one web app's name equals another's policy id, the id wins.
@@ -136,6 +147,19 @@ object Store {
             ?: all.firstOrNull { it.name.equals(key, ignoreCase = true) }
     }
 
+    /**
+     * Finds the web app for launcher stub "Slot [slot]" (profilepicker://open?slot=N): the
+     * managed web app whose policy "id" is N, otherwise the Nth managed web app in policy order
+     * (1 = first). Only managed web apps count; null when there is no such web app.
+     */
+    fun findSlot(c: Context, slot: Int): Site? {
+        if (slot < 1) return null
+        val managed = sites(c).filter { it.managed }
+        val byId = ManagedConfig.managedId(slot.toString())
+        return managed.firstOrNull { it.id == byId }
+            ?: managed.filter { it.policyIndex >= 0 }.sortedBy { it.policyIndex }.getOrNull(slot - 1)
+    }
+
     fun upsertSite(c: Context, s: Site) = saveSites(c, sites(c).filter { it.id != s.id } + s)
 
     fun deleteSite(c: Context, id: String) = saveSites(c, sites(c).filter { it.id != id })
@@ -143,7 +167,9 @@ object Store {
     fun saveSites(c: Context, list: List<Site>) {
         val arr = JSONArray()
         list.forEach {
-            arr.put(JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("managed", it.managed))
+            val o = JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("managed", it.managed)
+            if (it.policyIndex >= 0) o.put("policyIndex", it.policyIndex)
+            arr.put(o)
         }
         prefs(c).edit().putString(K_SITES, arr.toString()).apply()
     }
