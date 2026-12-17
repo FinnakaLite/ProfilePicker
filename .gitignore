@@ -24,3 +24,5 @@ captures/
 *.jks
 *.keystore
 keystore.properties
+
+.claude/
