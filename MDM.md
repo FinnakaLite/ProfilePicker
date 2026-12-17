@@ -214,8 +214,8 @@ names `com.profilepicker.slot1` … `com.profilepicker.slot4`.
 3. Profile Picker itself must be installed. If it is missing, the stub shows "Profile Picker
    is not installed".
 
-The tiles are named "Slot 1" … "Slot 4" on the scanner, each with its own colour. If your
-launcher lets you rename the tile, do it there.
+The tiles are named "Slot 1" … "Slot 4" on the scanner, with a blank icon (only the name
+shows). If your launcher lets you rename the tile, do it there.
 
 **Signing.** The stubs are signed automatically with the Android debug key, so no keystore is
 needed. They can't be unsigned: Android and Workspace ONE refuse unsigned APKs. That's fine here,
