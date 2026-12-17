@@ -69,6 +69,9 @@ With Android Studio: **File → Open** this folder, let Gradle sync, then
 The release build is signed with the debug key so it installs straight away. Use your own
 keystore before rolling it out through MDM.
 
+For launchers that only show installed apps (Workspace ONE Launcher), `gradle assembleLauncherSlots`
+builds 4 tiny tile apps. See *Launcher stub APKs* in [MDM.md](MDM.md).
+
 Requirements: Android 7.0+ (minSdk 24). Targets Android 15 (targetSdk 35) and draws
 edge-to-edge with window insets, as newer Android versions require. Built with AGP 8.7,
 Kotlin 2.0, compileSdk 35.

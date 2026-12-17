@@ -14,3 +14,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "ProfilePicker"
 include(":app")
+// Optional launcher stub APKs (see MDM.md). :app does not depend on it.
+include(":launcher-slots")

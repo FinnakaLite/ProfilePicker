@@ -137,7 +137,7 @@ config. Each tile can open Profile Picker's picker directly, in either of two wa
 **Link** (for launchers that can open a URL/link tile):
 
 ```
-profilepicker://open?site=Picking          ← name or id from the policy
+profilepicker://open?site=Picking          ← web app name from the policy
 profilepicker://open?url=https://picking.example.com&name=Picking   ← needs no policy
 ```
 
@@ -146,7 +146,7 @@ profilepicker://open?url=https://picking.example.com&name=Picking   ← needs no
 ```
 package:  com.profilepicker.app
 activity: com.profilepicker.app.PickerActivity
-extra:    site = Picking            (string; name or id)
+extra:    site = Picking            (string; web app name)
 ```
 
 Add `com.profilepicker.app` itself to the launcher's allowed apps if you want the Profile
@@ -155,6 +155,58 @@ already has the tiles.
 
 The exact tile syntax differs per launcher (EHS XML, Workspace ONE Launcher profile,
 SOTI Lockdown, etc.). Test one tile before rolling out.
+
+## Launcher stub APKs (alternative to links and shortcuts)
+
+Some launchers, like the Workspace ONE Launcher, can only show *installed apps* as tiles: no
+links, no extras. For those, the repo can build up to 4 tiny **launcher stub** apps. Each one
+is a separate app with its own name and icon. Tapping it opens Profile Picker's picker for one
+web app (a fresh picker every time) and closes itself. A stub has no screen, no permissions
+and no network access, and is about 10 KB. Profile Picker works the same with or without them.
+
+**1. Choose the web apps.** Edit `launcher-slots.properties` in the repo root:
+
+```properties
+slot1.label=Picking
+slot1.site=Picking
+slot1.color=#1F6FEB
+```
+
+`label` is the name under the tile, `site` the web app to open, `color` the icon colour
+(optional). Save the file as UTF-8 (æ ø å are fine). `site` must match a web app **name** in the policy (case doesn't matter). Matching on the
+policy `id` doesn't work yet, because Profile Picker stores policy web apps under an internal
+id. So if you rename a web app in the policy, update the slot and rebuild.
+
+**2. Build.** From the repo root:
+
+```
+gradle assembleLauncherSlots
+```
+
+(or `./gradlew assembleLauncherSlots` if you have the wrapper; `gradle assembleRelease` builds
+the main app and the stubs together). The APKs land in `launcher-slots/build/slots/`:
+`profilepicker-slot1.apk` … `profilepicker-slot4.apk`, package names `com.profilepicker.slot1`
+… `com.profilepicker.slot4`.
+
+**3. Deploy in Workspace ONE.**
+
+1. **Resources → Apps → Native → Internal → Add Application**, upload `profilepicker-slot1.apk`,
+   and save. Assign it to the same smart group as Profile Picker, **Delivery Method: Auto**.
+   Repeat for each slot you use.
+2. In the **Launcher profile**, use **Add Application** and add each stub as a tile, next to
+   (or instead of) the Profile Picker app.
+3. Profile Picker itself must be installed, and its policy must contain the web apps. If it's
+   missing, the stub shows "Profile Picker is not installed". If no web app matches `site`,
+   Profile Picker says the web app no longer exists and opens its settings.
+
+**Signing.** The stubs are signed automatically with the Android debug key, so no keystore is
+needed. They can't be unsigned: Android and Workspace ONE refuse unsigned APKs. That's fine here,
+because the stubs are separate apps with nothing to protect. One rule still applies: an update to
+a stub must be signed with the same key as the installed copy. If you build on another PC (with a
+different debug key), uninstall the old stubs first or reuse `~/.android/debug.keystore`.
+To roll out a change, raise `versionCode` in `launcher-slots/build.gradle.kts` before rebuilding.
+
+Limits: 4 slots; each slot points at one web app, fixed at build time.
 
 ## Launching it once after install
 
