@@ -211,8 +211,8 @@ names `com.profilepicker.slot1` … `com.profilepicker.slot4`.
    If there is no web app with that id, Profile Picker shows its usual message that the web
    app no longer exists and opens its settings.
 
-The tiles are named "Slot 1" … "Slot 4" on the scanner, each with its own colour. If your
-launcher lets you rename the tile, do it there.
+The tiles are named "Slot 1" … "Slot 4" on the scanner, with a blank icon (only the name
+shows). If your launcher lets you rename the tile, do it there.
 
 **Signing.** The stubs are signed automatically with the Android debug key, so no keystore is
 needed. They can't be unsigned: Android and Workspace ONE refuse unsigned APKs. That's fine here,

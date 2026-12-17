@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launcher stub: no permissions, no UI. Label, site and colour are fixed per slot in build.gradle.kts. -->
+<!-- Launcher stub: no permissions, no UI. Label and site are fixed per slot in build.gradle.kts.
+     The icon is deliberately blank (res/drawable*/ic_launcher.xml): the tile shows only the label. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
