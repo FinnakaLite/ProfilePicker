@@ -206,14 +206,14 @@ object ManagedConfig {
             Shortcuts.update(c, changed)
         }
 
-        Store.setPolicyFlags(
-            c,
-            if (policy == null) Store.PolicyFlags(allowUserSites = true, promptShortcuts = true, pinAppIcon = false)
-            else Store.PolicyFlags(policy.allowUserWebApps, policy.promptAddShortcuts, policy.pinAppIcon),
-        )
+        val flags = if (policy == null) Store.PolicyFlags(allowUserSites = true, promptShortcuts = true, pinAppIcon = false)
+        else Store.PolicyFlags(policy.allowUserWebApps, policy.promptAddShortcuts, policy.pinAppIcon)
+        val flagsChanged = flags != Store.policyFlags(c)
+        if (flagsChanged) Store.setPolicyFlags(c, flags)
         Shortcuts.publishDynamic(c)
 
-        if (removed.isNotEmpty() || changed.isNotEmpty()) onChanged?.invoke()
+        // A switch alone (e.g. allow_user_webapps) also changes the settings screen (+ Add, Edit).
+        if (removed.isNotEmpty() || changed.isNotEmpty() || flagsChanged) onChanged?.invoke()
     }
 
     /**
