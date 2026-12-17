@@ -1,6 +1,7 @@
 package com.profilepicker.app
 
 import android.content.Context
+import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
@@ -21,8 +22,13 @@ import androidx.webkit.WebViewFeature
  */
 object WebProfiles {
 
+    /** False also when there is no usable WebView at all (checking loads it, which then throws). */
     val isolated: Boolean
-        get() = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
+        get() = try {
+            WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
+        } catch (e: RuntimeException) {
+            false
+        }
 
     /** Call right after `WebView(context)` and before anything else touches the WebView. */
     fun attach(webView: WebView, p: UserProfile) {
@@ -76,8 +82,14 @@ object WebProfiles {
     }
 
     private fun wipeShared() {
-        CookieManager.getInstance().removeAllCookies(null)
-        CookieManager.getInstance().flush()
-        WebStorage.getInstance().deleteAllData()
+        try {
+            CookieManager.getInstance().removeAllCookies(null)
+            CookieManager.getInstance().flush()
+            WebStorage.getInstance().deleteAllData()
+        } catch (e: RuntimeException) {
+            // No usable WebView, so there is nothing it could show either. Settings (deleting
+            // or signing out a profile) must keep working.
+            Log.w("WebProfiles", "Could not clear web data", e)
+        }
     }
 }

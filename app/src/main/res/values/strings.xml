@@ -51,6 +51,7 @@
     <string name="keyboard_off_toast">Keyboard off for scanning. Sign-in pages still show it.</string>
     <string name="keyboard_on_toast">Keyboard on</string>
     <string name="no_app_for_link">No app on this device can open that link</string>
+    <string name="browser_no_webview">The web app can\'t open: Android System WebView is missing or turned off on this scanner. Ask IT to turn it on.</string>
     <string name="download_unsupported">This kind of download isn\'t supported</string>
     <string name="downloading">Downloading %1$s</string>
     <string name="download_failed">Download failed: %1$s</string>

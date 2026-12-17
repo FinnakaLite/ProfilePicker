@@ -2,6 +2,7 @@ package com.profilepicker.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
@@ -41,11 +42,19 @@ class PickerActivity : AppCompatActivity() {
         // (a policy file changed, or a policy broadcast was missed): re-read it so the web app
         // opened is the one the policy names now. Cheap, and it only writes when it changed.
         ManagedConfig.sync(applicationContext)
-        if (!resolveTarget()) {
+        val resolved = try {
+            resolveTarget()
+        } catch (e: RuntimeException) {
+            // This screen is exported: another app can send extras that can't be read
+            // (e.g. BadParcelableException). Treat that as "nothing to open", not a crash.
+            Log.w("PickerActivity", "Unreadable launch intent", e)
+            false
+        }
+        if (!resolved) {
             // Say so once and close, leaving whatever was in front (the launcher) there.
             // No settings screen: on a kiosk that would expose settings and could start
             // the "Add to home screen" prompts.
-            val slot = requestedSlot()
+            val slot = runCatching { requestedSlot() }.getOrNull()
             val msg = when {
                 slot != null -> getString(R.string.picker_missing_slot, slot)
                 urlBlocked -> getString(R.string.picker_url_blocked)

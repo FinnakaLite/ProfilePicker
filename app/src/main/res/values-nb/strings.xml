@@ -51,6 +51,7 @@
     <string name="keyboard_off_toast">Tastaturet er av for skanning. Påloggingssider viser det fortsatt.</string>
     <string name="keyboard_on_toast">Tastaturet er på</string>
     <string name="no_app_for_link">Ingen app på håndterminalen kan åpne den lenken</string>
+    <string name="browser_no_webview">Webappen kan ikke åpnes: Android System WebView mangler eller er slått av på denne håndterminalen. Be IT slå den på.</string>
     <string name="download_unsupported">Denne typen nedlasting støttes ikke</string>
     <string name="downloading">Laster ned %1$s</string>
     <string name="download_failed">Nedlastingen mislyktes: %1$s</string>

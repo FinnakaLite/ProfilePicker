@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Message
 import android.text.TextUtils
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -38,6 +39,7 @@ class BrowserActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_PROFILE = "profileId"
+        private const val TAG = "BrowserActivity"
     }
 
     private lateinit var profile: UserProfile
@@ -70,7 +72,17 @@ class BrowserActivity : AppCompatActivity() {
         homeUrl = url
         siteName = intent.getStringExtra(PickerActivity.EXTRA_NAME) ?: Ui.hostOf(url)
 
-        WebProfiles.beforeOpen(this, profile)
+        try {
+            WebProfiles.beforeOpen(this, profile)
+            web = newWebView(allowPopups = true)
+        } catch (e: RuntimeException) {
+            // No usable WebView: Android System WebView (or Chrome, its provider on Android 7-9)
+            // is disabled by the MDM or being updated. Say so instead of crashing.
+            Log.w(TAG, "No usable WebView", e)
+            Toast.makeText(applicationContext, R.string.browser_no_webview, Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
 
         // Draw behind the status and navigation bars (the modern replacement for setting a
         // status bar colour; Android 15+ always does this). White bar icons on the profile colour.
@@ -90,7 +102,6 @@ class BrowserActivity : AppCompatActivity() {
 
         val main = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(main, FrameLayout.LayoutParams(MATCH, MATCH))
-        web = newWebView(allowPopups = true)
         keyboard = ScannerKeyboard(web, profile.keyboardOff, window)
         main.addView(buildBar(), LinearLayout.LayoutParams(MATCH, dp(52)))
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -163,9 +174,10 @@ class BrowserActivity : AppCompatActivity() {
 
     /** Flips scanner mode and saves it in this person's profile, so it sticks next time. */
     private fun toggleKeyboard() {
-        val latest = Store.profile(this, profile.id) ?: profile
-        profile = latest.copy(keyboardOff = !profile.keyboardOff)
-        Store.upsertProfile(this, profile)
+        val latest = Store.profile(this, profile.id)
+        profile = (latest ?: profile).copy(keyboardOff = !profile.keyboardOff)
+        // Don't bring back a profile that was deleted in settings while this screen was open.
+        if (latest != null) Store.upsertProfile(this, profile)
         keyboard.set(profile.keyboardOff)
         showKeyboardState()
         Toast.makeText(
@@ -227,12 +239,22 @@ class BrowserActivity : AppCompatActivity() {
         intent.addCategory(Intent.CATEGORY_BROWSABLE)
         intent.component = null
         intent.selector = null
+        // A web page must not hand out access to files through the link's flags.
+        intent.flags = intent.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or
+            Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
+            Intent.FLAG_GRANT_PREFIX_URI_PERMISSION).inv()
         try {
             startActivity(intent)
         } catch (e: ActivityNotFoundException) {
-            val fallback = intent.getStringExtra("browser_fallback_url")
+            // Only a web address: a javascript: fallback would run in the page on screen.
+            val fallback = intent.getStringExtra("browser_fallback_url")?.takeIf { URLUtil.isNetworkUrl(it) }
             if (fallback != null) view.loadUrl(fallback)
             else Toast.makeText(this, R.string.no_app_for_link, Toast.LENGTH_SHORT).show()
+        } catch (e: RuntimeException) {
+            // Any page can send such links: a file:// address (FileUriExposedException), a target
+            // that needs a permission (SecurityException), and so on. Never crash over one.
+            Log.w(TAG, "Could not open link from the web app", e)
+            Toast.makeText(this, R.string.no_app_for_link, Toast.LENGTH_SHORT).show()
         }
         return true
     }
