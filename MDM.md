@@ -46,6 +46,10 @@ so MDMs that support Android Enterprise app config show these fields in their co
 Web apps from the policy are marked *Managed* in the app and can't be edited or deleted
 on the device. Profiles and PINs stay local to each device.
 
+**Use `https://` addresses.** A URL without a scheme gets `https://` in front. Plain `http://`
+pages don't load: Android blocks unencrypted traffic for this app, and the page shows
+`net::ERR_CLEARTEXT_NOT_PERMITTED`.
+
 **About `id`:** give each web app a short, stable id (`picking`, `receiving`). If you later
 rename "Picking" to "Plukk" and keep `id: picking`, the existing home-screen icon is
 renamed in place. Without an id, the name is the id, so a rename leaves the old icon greyed
