@@ -1,5 +1,6 @@
-// Launcher stub APKs: 4 fixed dummy apps. Slot N opens Profile Picker's picker for the web app
-// whose "id" in the MDM policy is N. Nothing to configure. Build them with:
+// Launcher stub APKs: 4 fixed dummy apps. Slot N opens Profile Picker's picker with
+// profilepicker://open?slot=N: the web app whose "id" in the MDM policy is N, otherwise the
+// Nth web app in the policy. Nothing to configure. Build them with:
 //
 //     gradle assembleLauncherSlots      ->  launcher-slots/build/slots/profilepicker-slotN.apk
 //
@@ -17,8 +18,9 @@ android {
         minSdk = 24
         targetSdk = 35
         // Fixed. Raise both only if the stub code itself ever changes.
-        versionCode = 1
-        versionName = "1.0"
+        // 2 / 1.1: sends slot=N (Nth-web-app fallback), never crashes on a refused start.
+        versionCode = 2
+        versionName = "1.1"
     }
 
     buildFeatures {
@@ -34,7 +36,7 @@ android {
                 applicationId = "com.profilepicker.slot$n"
                 resValue("string", "slot_label", "Slot $n")
                 resValue("color", "slot_color", color)
-                buildConfigField("String", "SITE", "\"$n\"")
+                buildConfigField("String", "SLOT", "\"$n\"")
             }
         }
     }

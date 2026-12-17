@@ -50,8 +50,8 @@ on the device. Profiles and PINs stay local to each device.
 rename "Picking" to "Plukk" and keep `id: picking`, the existing home-screen icon is
 renamed in place. Without an id, the name is the id, so a rename leaves the old icon greyed
 out ("This web app was removed") and adds a new one. Launcher tiles and links can point at
-the id too (`site=picking`), so they also survive a rename. The launcher stub APKs always
-use the ids `1` to `4` (see below).
+the id too (`site=picking`), so they also survive a rename. Ids are optional for the launcher
+stub APKs too (see below).
 
 ### Example (JSON, e.g. Intune "Enter JSON data")
 
@@ -171,22 +171,27 @@ opens Profile Picker's picker for one web app (a fresh picker every time) and cl
 A stub has no screen, no permissions and no network access, and is about 10 KB. Profile Picker
 works the same with or without them.
 
-**Slot N always opens the web app with policy `id` N.** So in Profile Picker's MDM policy, give
-the web apps you want as tiles the ids `1`, `2`, `3`, `4`:
+**Which web app Slot N opens**, decided by Profile Picker from its MDM policy:
+
+1. the web app whose `id` is `N`, if there is one;
+2. otherwise the **Nth web app in the policy**, in policy order (`webapps` entries first, then
+   `webapps_list` lines). With no ids at all, Slot 1 is the first web app, Slot 2 the second,
+   and so on;
+3. otherwise Profile Picker shows *"Slot N has no web app in the Profile Picker policy"* once
+   and closes, leaving the launcher in front.
+
+So ids are optional. Use them if you want a slot to stay on the same web app when you add,
+remove or reorder web apps in the policy:
 
 ```
 Picking    | https://picking.example.com       | 1
 Varemottak | https://wms.example.com/receiving | 2
 ```
 
-or, in `webapps` / a policy file:
+or, in `webapps` / a policy file: `{ "id": "1", "name": "Picking", "url": "https://picking.example.com" }`.
 
-```json
-{ "id": "1", "name": "Picking", "url": "https://picking.example.com" }
-```
-
-What you change is the policy, never the stubs: to rename Slot 1's web app or point it at a
-different URL, edit the web app with id `1`. The stubs never need rebuilding for that.
+What you change is the policy, never the stubs. Profile Picker doesn't need to have been opened
+before: tapping a stub starts it, and it reads the current policy every time.
 
 **1. Get the APKs.** Build once from the repo root:
 
@@ -206,10 +211,8 @@ names `com.profilepicker.slot1` … `com.profilepicker.slot4`.
    Repeat for each slot you use. Only deploy the stubs you need.
 2. In the **Launcher profile**, use **Add Application** and add each stub as a tile, next to
    (or instead of) the Profile Picker app.
-3. Profile Picker itself must be installed, and its policy must contain a web app with that
-   slot's id. If Profile Picker is missing, the stub shows "Profile Picker is not installed".
-   If there is no web app with that id, Profile Picker shows its usual message that the web
-   app no longer exists and opens its settings.
+3. Profile Picker itself must be installed. If it is missing, the stub shows "Profile Picker
+   is not installed".
 
 The tiles are named "Slot 1" … "Slot 4" on the scanner, each with its own colour. If your
 launcher lets you rename the tile, do it there.
@@ -220,9 +223,11 @@ because the stubs are separate apps with nothing to protect. One rule still appl
 a stub must be signed with the same key as the installed copy. If you build on another PC (with a
 different debug key), uninstall the old stubs first or reuse `~/.android/debug.keystore`.
 The stubs' `versionCode` is fixed in `launcher-slots/build.gradle.kts`; only if the stub code
-itself ever changes, raise it before rebuilding so devices accept the update.
+itself ever changes, raise it before rebuilding so devices accept the update. It is now 2
+(`1.1`): version 1 stubs only found web apps with ids `1` to `4`, so upload the new APKs over
+the old ones in Workspace ONE (same app, new version) to get the fallback.
 
-Limits: 4 slots, for the web apps with ids `1` to `4`.
+Limits: 4 slots.
 
 ## Launching it once after install
 
