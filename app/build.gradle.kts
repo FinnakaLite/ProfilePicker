@@ -12,8 +12,8 @@ android {
         minSdk = 24
         // Every screen draws edge-to-edge and handles window insets itself, as Android 15+ requires.
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "v0.2"
     }
 
     buildTypes {
