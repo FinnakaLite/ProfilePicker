@@ -49,7 +49,8 @@ on the device. Profiles and PINs stay local to each device.
 **About `id`:** give each web app a short, stable id (`picking`, `receiving`). If you later
 rename "Picking" to "Plukk" and keep `id: picking`, the existing home-screen icon is
 renamed in place. Without an id, the name is the id, so a rename leaves the old icon greyed
-out ("This web app was removed") and adds a new one.
+out ("This web app was removed") and adds a new one. Launcher tiles, links and stub APKs
+can point at the id too (`site=picking`), so they also survive a rename.
 
 ### Example (JSON, e.g. Intune "Enter JSON data")
 
@@ -137,7 +138,7 @@ config. Each tile can open Profile Picker's picker directly, in either of two wa
 **Link** (for launchers that can open a URL/link tile):
 
 ```
-profilepicker://open?site=Picking          ← web app name from the policy
+profilepicker://open?site=picking          ← web app id (or name) from the policy
 profilepicker://open?url=https://picking.example.com&name=Picking   ← needs no policy
 ```
 
@@ -146,8 +147,12 @@ profilepicker://open?url=https://picking.example.com&name=Picking   ← needs no
 ```
 package:  com.profilepicker.app
 activity: com.profilepicker.app.PickerActivity
-extra:    site = Picking            (string; web app name)
+extra:    site = picking            (string; web app id or name)
 ```
+
+`site` accepts the web app's policy `id` or its `name` (case doesn't matter for either). Use
+the `id`: it keeps working when you rename the web app in the policy. If an id and another web
+app's name are the same, the id wins.
 
 Add `com.profilepicker.app` itself to the launcher's allowed apps if you want the Profile
 Picker icon too. In this setup, set `prompt_add_shortcuts` to `false`, because the launcher
@@ -168,14 +173,18 @@ and no network access, and is about 10 KB. Profile Picker works the same with or
 
 ```properties
 slot1.label=Picking
-slot1.site=Picking
+slot1.site=picking
 slot1.color=#1F6FEB
 ```
 
 `label` is the name under the tile, `site` the web app to open, `color` the icon colour
-(optional). Save the file as UTF-8 (æ ø å are fine). `site` must match a web app **name** in the policy (case doesn't matter). Matching on the
-policy `id` doesn't work yet, because Profile Picker stores policy web apps under an internal
-id. So if you rename a web app in the policy, update the slot and rebuild.
+(optional). Save the file as UTF-8 (æ ø å are fine). `site` is the web app's policy **`id`**
+(recommended) or its `name`; case doesn't matter.
+
+With the `id`, you can rename the web app in the policy (e.g. "Picking" to "Plukk") without
+touching the stub: which web app a stub opens is decided by the id in the policy. Changing the
+`id` itself does break the stub, so keep ids stable. The stub's own `label` on the scanner is
+baked in at build time, so changing it means rebuilding (and redeploying) that stub.
 
 **2. Build.** From the repo root:
 
@@ -206,7 +215,7 @@ a stub must be signed with the same key as the installed copy. If you build on a
 different debug key), uninstall the old stubs first or reuse `~/.android/debug.keystore`.
 To roll out a change, raise `versionCode` in `launcher-slots/build.gradle.kts` before rebuilding.
 
-Limits: 4 slots; each slot points at one web app, fixed at build time.
+Limits: 4 slots; each slot points at one web app id (or name), fixed at build time.
 
 ## Launching it once after install
 

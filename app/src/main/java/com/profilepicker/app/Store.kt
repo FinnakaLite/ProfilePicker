@@ -120,10 +120,21 @@ object Store {
     fun site(c: Context, id: String?): Site? =
         if (id == null) null else sites(c).firstOrNull { it.id == id }
 
-    /** Finds a site by id or (case-insensitive) name, handy for MDM-configured deep links. */
-    fun findSite(c: Context, idOrName: String): Site? =
-        sites(c).firstOrNull { it.id == idOrName }
-            ?: sites(c).firstOrNull { it.name.equals(idOrName.trim(), ignoreCase = true) }
+    /**
+     * Finds a site for an MDM-configured deep link, launcher tile or stub APK. The key may be
+     * the stored id (e.g. "mdm_picking"), a managed web app's policy "id" (e.g. "picking", any
+     * case, surrounding spaces ignored) or a web app's name (case-insensitive). Ids are checked
+     * before names, so if one web app's name equals another's policy id, the id wins.
+     */
+    fun findSite(c: Context, idOrName: String): Site? {
+        val key = idOrName.trim()
+        if (key.isEmpty()) return null
+        val all = sites(c)
+        val managedId = ManagedConfig.managedId(key)
+        return all.firstOrNull { it.id == idOrName }
+            ?: all.firstOrNull { it.managed && it.id == managedId }
+            ?: all.firstOrNull { it.name.equals(key, ignoreCase = true) }
+    }
 
     fun upsertSite(c: Context, s: Site) = saveSites(c, sites(c).filter { it.id != s.id } + s)
 

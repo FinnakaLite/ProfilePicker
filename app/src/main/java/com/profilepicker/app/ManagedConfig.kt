@@ -189,13 +189,19 @@ object ManagedConfig {
     private fun toSites(apps: List<WebApp>): List<Site> {
         val used = mutableSetOf<String>()
         return apps.map { a ->
-            val base = "mdm_" + slug(a.id ?: a.name).ifEmpty { "app" }
+            val base = managedId(a.id ?: a.name)
             var id = base
             var n = 2
             while (!used.add(id)) id = "${base}_${n++}"
             Site(id, a.name, a.url, managed = true)
         }
     }
+
+    /**
+     * The id a managed web app with this policy "id" (or name) is stored under. Duplicates get
+     * "_2", "_3" appended by [toSites], so this is always the id of the first one.
+     */
+    internal fun managedId(key: String): String = "mdm_" + slug(key).ifEmpty { "app" }
 
     private fun slug(s: String): String =
         s.lowercase().replace(Regex("[^a-z0-9æøå]+"), "-").trim('-')
