@@ -332,7 +332,9 @@ object Dialogs {
                     return@setOnClickListener
                 }
                 val pv = pin.text.toString()
-                if (pv.isNotEmpty() && (pv.length != 4 || !pv.all { it.isDigit() })) {
+                // ASCII digits only: isDigit() also accepts e.g. Arabic-Indic digits from some
+                // keyboards, and a PIN made of those can never be typed on the PIN keypad.
+                if (pv.isNotEmpty() && (pv.length != 4 || !pv.all { it in '0'..'9' })) {
                     pin.error = a.getString(R.string.error_pin)
                     return@setOnClickListener
                 }
