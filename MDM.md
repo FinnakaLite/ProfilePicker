@@ -222,8 +222,9 @@ names `com.profilepicker.slot1` … `com.profilepicker.slot4`.
 3. Profile Picker itself must be installed. If it is missing, the stub shows "Profile Picker
    is not installed".
 
-The tiles are named "Slot 1" … "Slot 4" on the scanner, with a blank icon (only the name
-shows). If your launcher lets you rename the tile, do it there.
+The tiles show a plain, neutral app icon (a white grid on blue-grey, the same for every slot and
+not the Profile Picker icon) with the label "Slot 1" … "Slot 4" under it. If your launcher lets
+you rename the tile, do it there.
 
 **Signing.** The stubs are signed automatically with the Android debug key, so no keystore is
 needed. They can't be unsigned: Android and Workspace ONE refuse unsigned APKs. That's fine here,
@@ -231,9 +232,10 @@ because the stubs are separate apps with nothing to protect. One rule still appl
 a stub must be signed with the same key as the installed copy. If you build on another PC (with a
 different debug key), uninstall the old stubs first or reuse `~/.android/debug.keystore`.
 The stubs' `versionCode` is fixed in `launcher-slots/build.gradle.kts`; only if the stub code
-itself ever changes, raise it before rebuilding so devices accept the update. It is now 2
-(`1.1`): version 1 stubs only found web apps with ids `1` to `4`, so upload the new APKs over
-the old ones in Workspace ONE (same app, new version) to get the fallback.
+itself ever changes, raise it before rebuilding so devices accept the update. It is now 3
+(`1.2`, which replaced the old blank icon with the plain one). Upload the new APKs over the old
+ones in Workspace ONE (same app, new version); version 1 stubs also only found web apps with ids
+`1` to `4`.
 
 Limits: 4 slots.
 

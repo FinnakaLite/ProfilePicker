@@ -19,8 +19,9 @@ android {
         targetSdk = 35
         // Fixed. Raise both only if the stub code itself ever changes.
         // 2 / 1.1: sends slot=N (Nth-web-app fallback), never crashes on a refused start.
-        versionCode = 2
-        versionName = "1.1"
+        // 3 / 1.2: plain opaque PNG/adaptive icon instead of the blank (transparent) one.
+        versionCode = 3
+        versionName = "1.2"
     }
 
     buildFeatures {
