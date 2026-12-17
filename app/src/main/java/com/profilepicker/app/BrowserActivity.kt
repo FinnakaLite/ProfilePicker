@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Message
@@ -369,7 +370,11 @@ class BrowserActivity : AppCompatActivity() {
                 setMimeType(mime)
                 setTitle(fileName)
                 setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                // Before Android 10 the public Downloads folder needs WRITE_EXTERNAL_STORAGE (a
+                // runtime prompt), which the app doesn't have, so every download failed there.
+                // Use the app's own Download folder instead; it needs no permission.
+                if (Build.VERSION.SDK_INT >= 29) setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                else setDestinationInExternalFilesDir(this@BrowserActivity, Environment.DIRECTORY_DOWNLOADS, fileName)
             }
             (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
             Toast.makeText(this, getString(R.string.downloading, fileName), Toast.LENGTH_SHORT).show()

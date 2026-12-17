@@ -88,5 +88,8 @@ Kotlin 2.0, compileSdk 35.
   Conditional Access that needs a *compliant device* or an app-protection policy, an embedded
   WebView may be blocked. Check that with one test user first.
 - **Google sign-in** is blocked in embedded WebViews by Google; this is for Microsoft logins.
-- Downloads go to the Downloads folder (with the person's cookies). File-upload fields work.
+- Downloads go to the Downloads folder (with the person's cookies). On Android 7–9 they go to
+  Profile Picker's own folder instead (`Android/data/com.profilepicker.app/files/Download`, open
+  them from the download notification), because the shared Downloads folder needs a storage
+  permission there. File-upload fields work.
 - No camera/microphone access is passed to web pages. Ask if a web app needs it.
