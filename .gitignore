@@ -26,3 +26,4 @@ captures/
 keystore.properties
 
 .claude/
+.idea/
