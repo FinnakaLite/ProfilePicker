@@ -70,7 +70,8 @@ The release build is signed with the debug key so it installs straight away. Use
 keystore before rolling it out through MDM.
 
 For launchers that only show installed apps (Workspace ONE Launcher), `gradle assembleLauncherSlots`
-builds 4 tiny tile apps. See *Launcher stub APKs* in [MDM.md](MDM.md).
+builds 4 fixed tile apps (Slot N opens the web app with policy id N, nothing to configure).
+See *Launcher stub APKs* in [MDM.md](MDM.md).
 
 Requirements: Android 7.0+ (minSdk 24). Targets Android 15 (targetSdk 35) and draws
 edge-to-edge with window insets, as newer Android versions require. Built with AGP 8.7,

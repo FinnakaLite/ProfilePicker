@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launcher stub: no permissions, no UI. Label, site and colour come from launcher-slots.properties. -->
+<!-- Launcher stub: no permissions, no UI. Label, site and colour are fixed per slot in build.gradle.kts. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application

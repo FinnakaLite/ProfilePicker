@@ -8,8 +8,8 @@ import android.os.Bundle;
 import android.widget.Toast;
 
 /**
- * The whole launcher stub: opens Profile Picker's picker for one web app, then goes away.
- * The web app comes from launcher-slots.properties at build time (BuildConfig.SITE).
+ * The whole launcher stub: opens Profile Picker's picker for the web app whose policy id is
+ * this slot's number (BuildConfig.SITE, "1".."4"), then goes away.
  */
 public class LaunchActivity extends Activity {
 

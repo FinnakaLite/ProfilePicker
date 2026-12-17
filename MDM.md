@@ -49,8 +49,9 @@ on the device. Profiles and PINs stay local to each device.
 **About `id`:** give each web app a short, stable id (`picking`, `receiving`). If you later
 rename "Picking" to "Plukk" and keep `id: picking`, the existing home-screen icon is
 renamed in place. Without an id, the name is the id, so a rename leaves the old icon greyed
-out ("This web app was removed") and adds a new one. Launcher tiles, links and stub APKs
-can point at the id too (`site=picking`), so they also survive a rename.
+out ("This web app was removed") and adds a new one. Launcher tiles and links can point at
+the id too (`site=picking`), so they also survive a rename. The launcher stub APKs always
+use the ids `1` to `4` (see below).
 
 ### Example (JSON, e.g. Intune "Enter JSON data")
 
@@ -164,58 +165,64 @@ SOTI Lockdown, etc.). Test one tile before rolling out.
 ## Launcher stub APKs (alternative to links and shortcuts)
 
 Some launchers, like the Workspace ONE Launcher, can only show *installed apps* as tiles: no
-links, no extras. For those, the repo can build up to 4 tiny **launcher stub** apps. Each one
-is a separate app with its own name and icon. Tapping it opens Profile Picker's picker for one
-web app (a fresh picker every time) and closes itself. A stub has no screen, no permissions
-and no network access, and is about 10 KB. Profile Picker works the same with or without them.
+links, no extras. For those, the repo builds 4 tiny **launcher stub** apps. They are fixed
+dummies: there is nothing to configure, and every build gives the same 4 apps. Tapping one
+opens Profile Picker's picker for one web app (a fresh picker every time) and closes itself.
+A stub has no screen, no permissions and no network access, and is about 10 KB. Profile Picker
+works the same with or without them.
 
-**1. Choose the web apps.** Edit `launcher-slots.properties` in the repo root:
+**Slot N always opens the web app with policy `id` N.** So in Profile Picker's MDM policy, give
+the web apps you want as tiles the ids `1`, `2`, `3`, `4`:
 
-```properties
-slot1.label=Picking
-slot1.site=picking
-slot1.color=#1F6FEB
+```
+Picking    | https://picking.example.com       | 1
+Varemottak | https://wms.example.com/receiving | 2
 ```
 
-`label` is the name under the tile, `site` the web app to open, `color` the icon colour
-(optional). Save the file as UTF-8 (æ ø å are fine). `site` is the web app's policy **`id`**
-(recommended) or its `name`; case doesn't matter.
+or, in `webapps` / a policy file:
 
-With the `id`, you can rename the web app in the policy (e.g. "Picking" to "Plukk") without
-touching the stub: which web app a stub opens is decided by the id in the policy. Changing the
-`id` itself does break the stub, so keep ids stable. The stub's own `label` on the scanner is
-baked in at build time, so changing it means rebuilding (and redeploying) that stub.
+```json
+{ "id": "1", "name": "Picking", "url": "https://picking.example.com" }
+```
 
-**2. Build.** From the repo root:
+What you change is the policy, never the stubs: to rename Slot 1's web app or point it at a
+different URL, edit the web app with id `1`. The stubs never need rebuilding for that.
+
+**1. Get the APKs.** Build once from the repo root:
 
 ```
 gradle assembleLauncherSlots
 ```
 
 (or `./gradlew assembleLauncherSlots` if you have the wrapper; `gradle assembleRelease` builds
-the main app and the stubs together). The APKs land in `launcher-slots/build/slots/`:
-`profilepicker-slot1.apk` … `profilepicker-slot4.apk`, package names `com.profilepicker.slot1`
-… `com.profilepicker.slot4`.
+the main app and the stubs together), or reuse the APKs from an earlier build. They land in
+`launcher-slots/build/slots/`: `profilepicker-slot1.apk` … `profilepicker-slot4.apk`, package
+names `com.profilepicker.slot1` … `com.profilepicker.slot4`.
 
-**3. Deploy in Workspace ONE.**
+**2. Deploy in Workspace ONE.**
 
 1. **Resources → Apps → Native → Internal → Add Application**, upload `profilepicker-slot1.apk`,
    and save. Assign it to the same smart group as Profile Picker, **Delivery Method: Auto**.
-   Repeat for each slot you use.
+   Repeat for each slot you use. Only deploy the stubs you need.
 2. In the **Launcher profile**, use **Add Application** and add each stub as a tile, next to
    (or instead of) the Profile Picker app.
-3. Profile Picker itself must be installed, and its policy must contain the web apps. If it's
-   missing, the stub shows "Profile Picker is not installed". If no web app matches `site`,
-   Profile Picker says the web app no longer exists and opens its settings.
+3. Profile Picker itself must be installed, and its policy must contain a web app with that
+   slot's id. If Profile Picker is missing, the stub shows "Profile Picker is not installed".
+   If there is no web app with that id, Profile Picker shows its usual message that the web
+   app no longer exists and opens its settings.
+
+The tiles are named "Slot 1" … "Slot 4" on the scanner, each with its own colour. If your
+launcher lets you rename the tile, do it there.
 
 **Signing.** The stubs are signed automatically with the Android debug key, so no keystore is
 needed. They can't be unsigned: Android and Workspace ONE refuse unsigned APKs. That's fine here,
 because the stubs are separate apps with nothing to protect. One rule still applies: an update to
 a stub must be signed with the same key as the installed copy. If you build on another PC (with a
 different debug key), uninstall the old stubs first or reuse `~/.android/debug.keystore`.
-To roll out a change, raise `versionCode` in `launcher-slots/build.gradle.kts` before rebuilding.
+The stubs' `versionCode` is fixed in `launcher-slots/build.gradle.kts`; only if the stub code
+itself ever changes, raise it before rebuilding so devices accept the update.
 
-Limits: 4 slots; each slot points at one web app id (or name), fixed at build time.
+Limits: 4 slots, for the web apps with ids `1` to `4`.
 
 ## Launching it once after install
 
